@@ -25,7 +25,6 @@
         </button>
       </div>
 
-      <!-- Seletor de modo -->
       <div id="auth-tabs" class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mb-4 text-xs font-medium">
         <button id="tab-login" type="button" onclick="setModoAuth('login')" class="py-1.5 rounded-md bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm">Entrar</button>
         <button id="tab-signup" type="button" onclick="setModoAuth('signup')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Criar conta</button>
@@ -44,7 +43,7 @@
     </div>
   </div>
 
-  <!-- TELA DE NOVA SENHA (APÓS CLICAR NO LINK DO E-MAIL) -->
+  <!-- TELA DE NOVA SENHA -->
   <div id="reset-password-screen" class="hidden min-h-screen flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
       <div class="flex justify-between items-center mb-5">
@@ -71,13 +70,13 @@
     </div>
   </div>
 
-  <!-- DASHBOARD PRINCIPAL -->
+  <!-- APLICAÇÃO PRINCIPAL -->
   <div id="app-screen" class="hidden max-w-6xl mx-auto p-4 md:p-8">
     <!-- Cabeçalho -->
-    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
       <div>
         <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal de ganhos, contas e parcelas</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal de ganhos, contas, parcelas e carteira</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
@@ -88,68 +87,147 @@
       </div>
     </div>
 
-    <!-- Cards de Resumo -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
-        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Ganhos (Ativo)</p>
-        <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
-      </div>
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-blue-500">
-        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Despesas Mês</p>
-        <p id="card-despesas" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
-      </div>
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
-        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar</p>
-        <p id="card-pendente" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
-      </div>
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
-        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Líquido Previsto</p>
-        <p id="card-saldo" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
-      </div>
+    <!-- Navegação entre Telas -->
+    <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <button id="nav-visao" type="button" onclick="navegarTela('visao')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors">
+        Visão Geral
+      </button>
+      <button id="nav-ganhos" type="button" onclick="navegarTela('ganhos')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Ganhos (Ativo)
+      </button>
+      <button id="nav-despesas" type="button" onclick="navegarTela('despesas')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Contas e Cartões
+      </button>
+      <button id="nav-carteira" type="button" onclick="navegarTela('carteira')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Carteira (Valor Real)
+      </button>
     </div>
 
-    <!-- Gráfico + Novo Lançamento -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
-        <h2 class="font-semibold mb-3 self-start dark:text-white">Resumo do Mês</h2>
-        <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
+    <!-- TELA 1: VISÃO GERAL -->
+    <section id="tela-visao" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button type="button" onclick="navegarTela('ganhos')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 hover:ring-2 hover:ring-emerald-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Ganhos (Ativo) →</p>
+          <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Clique para gerenciar ganhos</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-blue-500 hover:ring-2 hover:ring-blue-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Despesas Mês →</p>
+          <p id="card-despesas" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Clique para ver contas e parcelas</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500 hover:ring-2 hover:ring-amber-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar →</p>
+          <p id="card-pendente" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Contas ainda não marcadas como pagas</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('carteira')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500 hover:ring-2 hover:ring-indigo-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Real na Carteira →</p>
+          <p id="card-carteira-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
+          <p id="card-saldo-previsto-sub" class="text-[11px] text-slate-400 mt-1">Previsto: R$ 0,00</p>
+        </button>
       </div>
 
-      <!-- Formulários Rápidos -->
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Adicionar Ganho -->
-        <div>
-          <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho (Ativo)</h3>
-          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-2 text-sm" />
-          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-3 text-sm" />
-          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
+          <h2 class="font-semibold mb-3 self-start dark:text-white">Resumo do Mês</h2>
+          <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
         </div>
 
-        <!-- Adicionar Despesa -->
-        <div>
-          <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
-          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-2 text-sm" />
-          <div class="grid grid-cols-2 gap-2 mb-2">
-            <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded text-sm" />
-            <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded text-sm" />
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-lg dark:text-white mb-1">Resumo Rápido do Período</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              O <strong>Saldo Real na Carteira</strong> considera o que entrou no mês menos o que já foi pago até agora (mais ajustes manuais da carteira, se houver).
+            </p>
           </div>
-          <input id="desp-venc" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-3 text-sm" />
-          <button type="button" onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Já Pago no Mês</p>
+              <p id="resumo-pago" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Saldo Líquido Previsto</p>
+              <p id="resumo-previsto" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Ajustes na Carteira</p>
+              <p id="resumo-ajustes" class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">R$ 0,00</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="navegarTela('ganhos')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              + Gerenciar Ganhos
+            </button>
+            <button type="button" onclick="navegarTela('despesas')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              + Gerenciar Contas
+            </button>
+            <button type="button" onclick="navegarTela('carteira')" class="border dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 py-2 rounded-lg text-sm font-medium">
+              Abrir Carteira
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Listas lado a lado -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Lista Ganhos -->
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-        <h2 class="font-bold mb-3 text-emerald-700 dark:text-emerald-400">Ganhos do Mês</h2>
-        <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
+    <!-- TELA 2: GANHOS (ATIVO) -->
+    <section id="tela-ganhos" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-emerald-700 dark:text-emerald-400">Ganhos do Mês (Ativo)</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Salário, benefícios, triênio e outras entradas</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
       </div>
 
-      <!-- Lista Despesas -->
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-        <h2 class="font-bold mb-3 text-slate-800 dark:text-white">Contas e Cartões (Clique para marcar como Pago)</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho</h3>
+          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3 text-sm" />
+          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Ganho</button>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold dark:text-white">Lançamentos de Ganhos</h3>
+            <span id="total-ganhos-tela" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
+          </div>
+          <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 3: DESPESAS / CONTAS E CARTÕES -->
+    <section id="tela-despesas" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Marque o checkbox para atualizar o que já foi pago e o valor real da carteira</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3">
+          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
+          <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <input id="desp-venc" type="date" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
+          <button type="button" onclick="addDespesa()" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h3 class="font-bold mb-3 text-slate-800 dark:text-white">Lançamentos do Mês (Clique para marcar como Pago)</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400">
@@ -166,7 +244,56 @@
           </table>
         </div>
       </div>
-    </div>
+    </section>
+
+    <!-- TELA 4: CARTEIRA (VALOR REAL) -->
+    <section id="tela-carteira" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira — Valor Real</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas e ajustes manuais</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Valor Real na Carteira</p>
+          <p id="carteira-valor-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Ganhos - Contas Pagas + Ajustes</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Disponível Após Pendências</p>
+          <p id="carteira-apos-pendencias" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Valor Real - Falta Pagar</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar no Mês</p>
+          <p id="carteira-falta-pagar" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Contas ainda em aberto</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400 mb-2">+ Ajuste / Saldo Manual na Carteira</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            Use valores positivos (ex: <code>150.00</code>) para somar dinheiro guardado/extra ou negativos (ex: <code>-50.00</code>) para descontar saques/ajustes.
+          </p>
+          <input id="cart-desc" placeholder="Ex: Reserva em espécie, Saque, Ajuste" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="cart-val" type="number" step="0.01" placeholder="Valor (ex: 200.00 ou -45.50)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3 text-sm" />
+          <button type="button" onclick="addAjusteCarteira()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar na Carteira</button>
+          <p id="cart-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <h3 class="font-bold mb-3 dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
+          <ul id="lista-carteira" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -178,6 +305,7 @@
     let ultimosDadosGrafico = [0, 0, 0];
     let modoAuth = 'login';
     let emRecuperacaoSenha = false;
+    let telaAtual = 'visao';
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
     function aplicarTema(tema) {
@@ -205,6 +333,25 @@
     }
 
     aplicarTema(localStorage.getItem('tema_dashboard') || 'light');
+
+    function navegarTela(tela) {
+      telaAtual = tela;
+      const telas = ['visao', 'ganhos', 'despesas', 'carteira'];
+      telas.forEach((t) => {
+        const sec = document.getElementById(`tela-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tela);
+        if (btn) {
+          const ativa = t === tela;
+          btn.className = ativa
+            ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors'
+            : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors';
+        }
+      });
+      if (tela === 'visao') {
+        atualizarGrafico(...ultimosDadosGrafico);
+      }
+    }
 
     function mostrarTelaResetSenha() {
       emRecuperacaoSenha = true;
@@ -277,10 +424,8 @@
       }
     }
 
-    // Define mês atual no filtro (ex: 2026-12)
     document.getElementById('mes-filtro').value = new Date().toISOString().slice(0, 7);
 
-    // Escuta eventos de autenticação (inclui link de recuperação de senha)
     sb.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
         mostrarTelaResetSenha();
@@ -291,7 +436,6 @@
       }
     });
 
-    // Verifica sessão ativa ou hash de recuperação na URL
     sb.auth.getSession().then(({ data: { session } }) => {
       const hash = window.location.hash || '';
       if (hash.includes('type=recovery')) {
@@ -407,6 +551,7 @@
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('reset-password-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
+      navegarTela(telaAtual);
       carregarDados();
     }
 
@@ -415,48 +560,90 @@
       const { data: entradas } = await sb.from('entradas').select('*').eq('mes_referencia', mes).order('id');
       const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
 
+      let ajustes = [];
+      const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
+      if (!resCart.error && Array.isArray(resCart.data)) {
+        ajustes = resCart.data;
+        document.getElementById('cart-msg').innerText = '';
+      } else {
+        document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
+      }
+
       const totalGanhos = (entradas || []).reduce((s, i) => s + Number(i.valor), 0);
       const totalDespesas = (despesas || []).reduce((s, i) => s + Number(i.valor), 0);
       const totalPago = (despesas || []).filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
       const faltaPagar = totalDespesas - totalPago;
-      const saldoLiquido = totalGanhos - totalDespesas;
+      const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
+      const totalAjustesCarteira = ajustes.reduce((s, i) => s + Number(i.valor), 0);
+
+      // Valor real do que você tem no mês: entradas menos o que já saiu (pago) + ajustes manuais
+      const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
+      const disponivelAposPendencias = valorRealCarteira - faltaPagar;
 
       document.getElementById('card-ganhos').innerText = fmt(totalGanhos);
       document.getElementById('card-despesas').innerText = fmt(totalDespesas);
       document.getElementById('card-pendente').innerText = fmt(faltaPagar);
-      document.getElementById('card-saldo').innerText = fmt(saldoLiquido);
+      document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
+      document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
+      document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
 
-      // Renderiza Entradas
-      document.getElementById('lista-entradas').innerHTML = (entradas || []).map(e => `
-        <li class="py-2 flex justify-between items-center">
-          <span>${e.descricao}</span>
-          <div class="flex items-center gap-2">
-            <span class="font-semibold text-emerald-600 dark:text-emerald-400">${fmt(e.valor)}</span>
-            <button type="button" onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-          </div>
-        </li>
-      `).join('');
+      document.getElementById('resumo-pago').innerText = fmt(totalPago);
+      document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
+      document.getElementById('resumo-ajustes').innerText = fmt(totalAjustesCarteira);
 
-      // Renderiza Despesas
-      document.getElementById('lista-despesas').innerHTML = (despesas || []).map(d => `
-        <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 dark:text-slate-500 line-through' : ''}">
-          <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
-          <td class="p-2 font-medium">${d.descricao}</td>
-          <td class="p-2 text-xs">${d.parcela_info || '-'}</td>
-          <td class="p-2 text-xs">${d.data_vencimento ? d.data_vencimento.split('-').reverse().join('/') : '-'}</td>
-          <td class="p-2 text-right font-semibold">${fmt(d.valor)}</td>
-          <td class="p-2 text-right"><button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button></td>
-        </tr>
-      `).join('');
+      document.getElementById('carteira-valor-real').innerText = fmt(valorRealCarteira);
+      document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
+      document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
 
-      atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido));
+      document.getElementById('lista-entradas').innerHTML = (entradas || []).length
+        ? (entradas || []).map(e => `
+          <li class="py-2.5 flex justify-between items-center">
+            <span>${e.descricao}</span>
+            <div class="flex items-center gap-3">
+              <span class="font-semibold text-emerald-600 dark:text-emerald-400">${fmt(e.valor)}</span>
+              <button type="button" onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+            </div>
+          </li>
+        `).join('')
+        : `<li class="py-4 text-center text-slate-400">Nenhum ganho lançado neste mês.</li>`;
+
+      document.getElementById('lista-despesas').innerHTML = (despesas || []).length
+        ? (despesas || []).map(d => `
+          <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 dark:text-slate-500 line-through' : ''}">
+            <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
+            <td class="p-2 font-medium">${d.descricao}</td>
+            <td class="p-2 text-xs">${d.parcela_info || '-'}</td>
+            <td class="p-2 text-xs">${d.data_vencimento ? d.data_vencimento.split('-').reverse().join('/') : '-'}</td>
+            <td class="p-2 text-right font-semibold">${fmt(d.valor)}</td>
+            <td class="p-2 text-right"><button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhuma despesa lançada neste mês.</td></tr>`;
+
+      document.getElementById('lista-carteira').innerHTML = ajustes.length
+        ? ajustes.map(a => {
+            const valNum = Number(a.valor);
+            const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            return `
+              <li class="py-2.5 flex justify-between items-center">
+                <span>${a.descricao}</span>
+                <div class="flex items-center gap-3">
+                  <span class="font-semibold ${cor}">${fmt(valNum)}</span>
+                  <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<li class="py-4 text-center text-slate-400">Sem ajustes manuais neste mês. O saldo real reflete Ganhos menos Contas Pagas.</li>`;
+
+      atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
     }
 
     async function addEntrada() {
       const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('ent-desc').value;
+      const descricao = document.getElementById('ent-desc').value.trim();
       const valor = parseFloat(document.getElementById('ent-val').value);
-      if (!descricao || !valor) return;
+      if (!descricao || isNaN(valor)) return;
       await sb.from('entradas').insert([{ mes_referencia, descricao, valor }]);
       document.getElementById('ent-desc').value = '';
       document.getElementById('ent-val').value = '';
@@ -465,15 +652,30 @@
 
     async function addDespesa() {
       const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('desp-desc').value;
+      const descricao = document.getElementById('desp-desc').value.trim();
       const valor = parseFloat(document.getElementById('desp-val').value);
-      const parcela_info = document.getElementById('desp-parc').value;
+      const parcela_info = document.getElementById('desp-parc').value.trim();
       const data_vencimento = document.getElementById('desp-venc').value || null;
-      if (!descricao || !valor) return;
+      if (!descricao || isNaN(valor)) return;
       await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
       document.getElementById('desp-desc').value = '';
       document.getElementById('desp-val').value = '';
       document.getElementById('desp-parc').value = '';
+      carregarDados();
+    }
+
+    async function addAjusteCarteira() {
+      const mes_referencia = document.getElementById('mes-filtro').value;
+      const descricao = document.getElementById('cart-desc').value.trim();
+      const valor = parseFloat(document.getElementById('cart-val').value);
+      if (!descricao || isNaN(valor)) return;
+      const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
+      if (error) {
+        document.getElementById('cart-msg').innerText = 'Crie primeiro a tabela carteira_ajustes no SQL Editor do Supabase.';
+        return;
+      }
+      document.getElementById('cart-desc').value = '';
+      document.getElementById('cart-val').value = '';
       carregarDados();
     }
 
@@ -493,13 +695,14 @@
 
     function atualizarGrafico(pago, pendente, livre) {
       ultimosDadosGrafico = [pago, pendente, livre];
-      const ctx = document.getElementById('grafico');
+      const canvas = document.getElementById('grafico');
+      if (!canvas || canvas.offsetParent === null) return;
       const modoEscuro = document.documentElement.classList.contains('dark');
       if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
+      chartInstance = new Chart(canvas, {
         type: 'doughnut',
         data: {
-          labels: ['Já Pago', 'Falta Pagar', 'Saldo Livre'],
+          labels: ['Já Pago', 'Falta Pagar', 'Saldo Real'],
           datasets: [{
             data: [pago, pendente, livre],
             backgroundColor: ['#10b981', '#f59e0b', '#6366f1'],
