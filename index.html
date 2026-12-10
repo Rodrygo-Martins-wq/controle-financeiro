@@ -4,18 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle Financeiro Pessoal</title>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
 
   <!-- TELA DE LOGIN -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-sm">
-      <h1 class="text-2xl font-bold mb-6 text-center text-slate-800">Controle Financeiro</h1>
-      <input id="email" type="email" placeholder="Seu e-mail" class="w-full border p-2.5 rounded-lg mb-3" />
-      <input id="password" type="password" placeholder="Sua senha" class="w-full border p-2.5 rounded-lg mb-4" />
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
+      <h1 class="text-2xl font-bold mb-6 text-center text-slate-800 dark:text-white">Controle Financeiro</h1>
+      <input id="email" type="email" placeholder="Seu e-mail" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
+      <input id="password" type="password" placeholder="Sua senha" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
       <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">Entrar</button>
       <p id="login-error" class="text-red-500 text-sm mt-3 text-center"></p>
     </div>
@@ -26,61 +31,64 @@
     <!-- Cabeçalho -->
     <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-bold">Dashboard Financeiro</h1>
-        <p class="text-sm text-slate-500">Controle mensal de ganhos, contas e parcelas</p>
+        <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal de ganhos, contas e parcelas</p>
       </div>
-      <div class="flex items-center gap-3">
-        <input type="month" id="mes-filtro" onchange="carregarDados()" class="border bg-white px-3 py-2 rounded-lg font-medium" />
-        <button onclick="logout()" class="text-sm text-red-600 hover:underline">Sair</button>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="btn-tema" onclick="alternarTema()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
+          🌙 Tema Escuro
+        </button>
+        <input type="month" id="mes-filtro" onchange="carregarDados()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg font-medium" />
+        <button onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline">Sair</button>
       </div>
     </div>
 
     <!-- Cards de Resumo -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
-        <p class="text-xs text-slate-500 uppercase font-semibold">Total Ganhos (Ativo)</p>
-        <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 mt-1">R$ 0,00</p>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Ganhos (Ativo)</p>
+        <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-500">
-        <p class="text-xs text-slate-500 uppercase font-semibold">Total Despesas Mês</p>
-        <p id="card-despesas" class="text-2xl font-bold text-slate-800 mt-1">R$ 0,00</p>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-blue-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Despesas Mês</p>
+        <p id="card-despesas" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
-        <p class="text-xs text-slate-500 uppercase font-semibold">Falta Pagar</p>
-        <p id="card-pendente" class="text-2xl font-bold text-amber-600 mt-1">R$ 0,00</p>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar</p>
+        <p id="card-pendente" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
       </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
-        <p class="text-xs text-slate-500 uppercase font-semibold">Saldo Líquido Previsto</p>
-        <p id="card-saldo" class="text-2xl font-bold text-indigo-600 mt-1">R$ 0,00</p>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
+        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Líquido Previsto</p>
+        <p id="card-saldo" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
       </div>
     </div>
 
     <!-- Gráfico + Novo Lançamento -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-      <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
-        <h2 class="font-semibold mb-3 self-start">Resumo do Mês</h2>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
+        <h2 class="font-semibold mb-3 self-start dark:text-white">Resumo do Mês</h2>
         <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
       </div>
 
       <!-- Formulários Rápidos -->
-      <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Adicionar Ganho -->
         <div>
-          <h3 class="font-semibold text-emerald-700 mb-3">+ Novo Ganho (Ativo)</h3>
-          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border p-2 rounded mb-2 text-sm" />
-          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border p-2 rounded mb-3 text-sm" />
+          <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho (Ativo)</h3>
+          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-2 text-sm" />
+          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-3 text-sm" />
           <button onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
         </div>
 
         <!-- Adicionar Despesa -->
         <div>
-          <h3 class="font-semibold text-blue-700 mb-3">+ Nova Conta / Cartão</h3>
-          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="w-full border p-2 rounded mb-2 text-sm" />
+          <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
+          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-2 text-sm" />
           <div class="grid grid-cols-2 gap-2 mb-2">
-            <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border p-2 rounded text-sm" />
-            <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border p-2 rounded text-sm" />
+            <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded text-sm" />
+            <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded text-sm" />
           </div>
-          <input id="desp-venc" type="date" class="w-full border p-2 rounded mb-3 text-sm" />
+          <input id="desp-venc" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-3 text-sm" />
           <button onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
         </div>
       </div>
@@ -89,17 +97,17 @@
     <!-- Listas lado a lado -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <!-- Lista Ganhos -->
-      <div class="bg-white p-5 rounded-xl shadow-sm">
-        <h2 class="font-bold mb-3 text-emerald-700">Ganhos do Mês</h2>
-        <ul id="lista-entradas" class="divide-y text-sm"></ul>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h2 class="font-bold mb-3 text-emerald-700 dark:text-emerald-400">Ganhos do Mês</h2>
+        <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
       </div>
 
       <!-- Lista Despesas -->
-      <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-2">
-        <h2 class="font-bold mb-3 text-slate-800">Contas e Cartões (Clique para marcar como Pago)</h2>
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+        <h2 class="font-bold mb-3 text-slate-800 dark:text-white">Contas e Cartões (Clique para marcar como Pago)</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
-            <thead class="text-xs uppercase bg-slate-50 text-slate-500">
+            <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400">
               <tr>
                 <th class="p-2">Pago</th>
                 <th class="p-2">Descrição</th>
@@ -109,7 +117,7 @@
                 <th class="p-2"></th>
               </tr>
             </thead>
-            <tbody id="lista-despesas" class="divide-y"></tbody>
+            <tbody id="lista-despesas" class="divide-y dark:divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -123,6 +131,27 @@
 
     let chartInstance = null;
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function aplicarTema(tema) {
+      const html = document.documentElement;
+      const btn = document.getElementById('btn-tema');
+      if (tema === 'dark') {
+        html.classList.add('dark');
+        if (btn) btn.innerText = '☀️ Tema Claro';
+      } else {
+        html.classList.remove('dark');
+        if (btn) btn.innerText = '🌙 Tema Escuro';
+      }
+      localStorage.setItem('tema_dashboard', tema);
+    }
+
+    function alternarTema() {
+      const atualEscuro = document.documentElement.classList.contains('dark');
+      aplicarTema(atualEscuro ? 'light' : 'dark');
+    }
+
+    // Carrega tema salvo na inicialização
+    aplicarTema(localStorage.getItem('tema_dashboard') || 'light');
 
     // Define mês atual no filtro (ex: 2026-12)
     document.getElementById('mes-filtro').value = new Date().toISOString().slice(0, 7);
@@ -175,7 +204,7 @@
         <li class="py-2 flex justify-between items-center">
           <span>${e.descricao}</span>
           <div class="flex items-center gap-2">
-            <span class="font-semibold text-emerald-600">${fmt(e.valor)}</span>
+            <span class="font-semibold text-emerald-600 dark:text-emerald-400">${fmt(e.valor)}</span>
             <button onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
           </div>
         </li>
@@ -183,7 +212,7 @@
 
       // Renderiza Despesas
       document.getElementById('lista-despesas').innerHTML = (despesas || []).map(d => `
-        <tr class="${d.pago ? 'bg-emerald-50/60 text-slate-400 line-through' : ''}">
+        <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 dark:text-slate-500 line-through' : ''}">
           <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
           <td class="p-2 font-medium">${d.descricao}</td>
           <td class="p-2 text-xs">${d.parcela_info || '-'}</td>
