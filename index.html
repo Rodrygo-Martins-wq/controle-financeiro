@@ -15,14 +15,59 @@
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
 
-  <!-- TELA DE LOGIN -->
+  <!-- TELA DE LOGIN / CADASTRO / RECUPERAÇÃO -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
-      <h1 class="text-2xl font-bold mb-6 text-center text-slate-800 dark:text-white">Controle Financeiro</h1>
+      <div class="flex justify-between items-center mb-5">
+        <h1 id="auth-titulo" class="text-2xl font-bold text-slate-800 dark:text-white">Controle Financeiro</h1>
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors">
+          🌙 Escuro
+        </button>
+      </div>
+
+      <!-- Seletor de modo -->
+      <div id="auth-tabs" class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mb-4 text-xs font-medium">
+        <button id="tab-login" type="button" onclick="setModoAuth('login')" class="py-1.5 rounded-md bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm">Entrar</button>
+        <button id="tab-signup" type="button" onclick="setModoAuth('signup')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Criar conta</button>
+        <button id="tab-forgot" type="button" onclick="setModoAuth('forgot')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Esqueci</button>
+      </div>
+
       <input id="email" type="email" placeholder="Seu e-mail" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
-      <input id="password" type="password" placeholder="Sua senha" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
-      <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">Entrar</button>
-      <p id="login-error" class="text-red-500 text-sm mt-3 text-center"></p>
+      <input id="password" type="password" placeholder="Sua senha (mín. 6 caracteres)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
+
+      <button id="btn-auth-submit" type="button" onclick="submitAuth()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+        Entrar
+      </button>
+
+      <p id="login-error" class="text-red-500 dark:text-red-400 text-sm mt-3 text-center"></p>
+      <p id="login-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- TELA DE NOVA SENHA (APÓS CLICAR NO LINK DO E-MAIL) -->
+  <div id="reset-password-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-xl font-bold text-slate-800 dark:text-white">Definir Nova Senha</h1>
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors">
+          🌙 Escuro
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Digite sua nova senha para acessar o painel.</p>
+      <input id="new-password" type="password" placeholder="Nova senha (mín. 6 caracteres)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
+      <input id="confirm-password" type="password" placeholder="Confirme a nova senha" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
+
+      <button type="button" onclick="salvarNovaSenha()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+        Salvar nova senha
+      </button>
+
+      <button type="button" onclick="voltarParaLogin()" class="w-full mt-3 text-xs text-slate-500 dark:text-slate-400 hover:underline">
+        Voltar para o login
+      </button>
+
+      <p id="reset-error" class="text-red-500 dark:text-red-400 text-sm mt-3 text-center"></p>
+      <p id="reset-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-3 text-center"></p>
     </div>
   </div>
 
@@ -35,11 +80,11 @@
         <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal de ganhos, contas e parcelas</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <button id="btn-tema" onclick="alternarTema()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           🌙 Tema Escuro
         </button>
         <input type="month" id="mes-filtro" onchange="carregarDados()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg font-medium" />
-        <button onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline">Sair</button>
+        <button type="button" onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline">Sair</button>
       </div>
     </div>
 
@@ -77,7 +122,7 @@
           <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho (Ativo)</h3>
           <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-2 text-sm" />
           <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-3 text-sm" />
-          <button onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
+          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
         </div>
 
         <!-- Adicionar Despesa -->
@@ -89,7 +134,7 @@
             <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded text-sm" />
           </div>
           <input id="desp-venc" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2 rounded mb-3 text-sm" />
-          <button onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
+          <button type="button" onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
         </div>
       </div>
     </div>
@@ -131,18 +176,23 @@
 
     let chartInstance = null;
     let ultimosDadosGrafico = [0, 0, 0];
+    let modoAuth = 'login';
+    let emRecuperacaoSenha = false;
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
     function aplicarTema(tema) {
       const html = document.documentElement;
-      const btn = document.getElementById('btn-tema');
-      if (tema === 'dark') {
-        html.classList.add('dark');
-        if (btn) btn.innerText = '☀️ Tema Claro';
-      } else {
-        html.classList.remove('dark');
-        if (btn) btn.innerText = '🌙 Tema Escuro';
-      }
+      const isDark = tema === 'dark';
+      html.classList.toggle('dark', isDark);
+
+      document.querySelectorAll('.btn-tema-sync').forEach((btn) => {
+        if (btn.closest('#app-screen')) {
+          btn.innerText = isDark ? '☀️ Tema Claro' : '🌙 Tema Escuro';
+        } else {
+          btn.innerText = isDark ? '☀️ Claro' : '🌙 Escuro';
+        }
+      });
+
       localStorage.setItem('tema_dashboard', tema);
       if (chartInstance) {
         atualizarGrafico(...ultimosDadosGrafico);
@@ -154,19 +204,107 @@
       aplicarTema(atualEscuro ? 'light' : 'dark');
     }
 
-    // Carrega tema salvo na inicialização
     aplicarTema(localStorage.getItem('tema_dashboard') || 'light');
+
+    function mostrarTelaResetSenha() {
+      emRecuperacaoSenha = true;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('reset-password-screen').classList.remove('hidden');
+      document.getElementById('reset-error').innerText = '';
+      document.getElementById('reset-info').innerText = '';
+    }
+
+    function voltarParaLogin() {
+      emRecuperacaoSenha = false;
+      document.getElementById('reset-password-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      setModoAuth('login');
+    }
+
+    function setModoAuth(novoModo) {
+      modoAuth = novoModo;
+      document.getElementById('login-error').innerText = '';
+      document.getElementById('login-info').innerText = '';
+
+      const passInput = document.getElementById('password');
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const titulo = document.getElementById('auth-titulo');
+
+      const tabs = {
+        login: document.getElementById('tab-login'),
+        signup: document.getElementById('tab-signup'),
+        forgot: document.getElementById('tab-forgot')
+      };
+
+      Object.entries(tabs).forEach(([key, el]) => {
+        const ativo = key === novoModo;
+        el.classList.toggle('bg-white', ativo);
+        el.classList.toggle('dark:bg-slate-900', ativo);
+        el.classList.toggle('text-slate-800', ativo);
+        el.classList.toggle('dark:text-white', ativo);
+        el.classList.toggle('shadow-sm', ativo);
+        el.classList.toggle('text-slate-600', !ativo);
+        el.classList.toggle('dark:text-slate-300', !ativo);
+      });
+
+      if (novoModo === 'login') {
+        titulo.innerText = 'Controle Financeiro';
+        passInput.classList.remove('hidden');
+        submitBtn.innerText = 'Entrar';
+      } else if (novoModo === 'signup') {
+        titulo.innerText = 'Criar Conta';
+        passInput.classList.remove('hidden');
+        submitBtn.innerText = 'Cadastrar';
+      } else {
+        titulo.innerText = 'Recuperar Senha';
+        passInput.classList.add('hidden');
+        submitBtn.innerText = 'Enviar link de recuperação';
+      }
+    }
+
+    async function submitAuth() {
+      document.getElementById('login-error').innerText = '';
+      document.getElementById('login-info').innerText = '';
+
+      if (modoAuth === 'login') {
+        await login();
+      } else if (modoAuth === 'signup') {
+        await criarConta();
+      } else {
+        await recuperarSenha();
+      }
+    }
 
     // Define mês atual no filtro (ex: 2026-12)
     document.getElementById('mes-filtro').value = new Date().toISOString().slice(0, 7);
 
-    // Verifica sessão ativa
+    // Escuta eventos de autenticação (inclui link de recuperação de senha)
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        mostrarTelaResetSenha();
+        return;
+      }
+      if (session && !emRecuperacaoSenha) {
+        mostrarApp();
+      }
+    });
+
+    // Verifica sessão ativa ou hash de recuperação na URL
     sb.auth.getSession().then(({ data: { session } }) => {
-      if (session) mostrarApp();
+      const hash = window.location.hash || '';
+      if (hash.includes('type=recovery')) {
+        mostrarTelaResetSenha();
+        return;
+      }
+      if (session) {
+        mostrarApp();
+      }
     });
 
     async function login() {
-      const email = document.getElementById('email').value;
+      const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
@@ -176,13 +314,98 @@
       }
     }
 
+    async function criarConta() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        document.getElementById('login-error').innerText = 'Preencha e-mail e senha.';
+        return;
+      }
+
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin + window.location.pathname
+        }
+      });
+
+      if (error) {
+        document.getElementById('login-error').innerText = error.message || 'Não foi possível criar a conta.';
+        return;
+      }
+
+      if (data.session) {
+        mostrarApp();
+      } else {
+        document.getElementById('login-info').innerText = 'Conta criada! Verifique seu e-mail para confirmar o cadastro antes de entrar.';
+      }
+    }
+
+    async function recuperarSenha() {
+      const email = document.getElementById('email').value.trim();
+
+      if (!email) {
+        document.getElementById('login-error').innerText = 'Digite seu e-mail para enviar o link.';
+        return;
+      }
+
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+
+      if (error) {
+        document.getElementById('login-error').innerText = error.message || 'Erro ao enviar o e-mail de recuperação.';
+        return;
+      }
+
+      document.getElementById('login-info').innerText = 'Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha.';
+    }
+
+    async function salvarNovaSenha() {
+      const novaSenha = document.getElementById('new-password').value;
+      const confirmaSenha = document.getElementById('confirm-password').value;
+      document.getElementById('reset-error').innerText = '';
+      document.getElementById('reset-info').innerText = '';
+
+      if (!novaSenha || novaSenha.length < 6) {
+        document.getElementById('reset-error').innerText = 'A nova senha deve ter pelo menos 6 caracteres.';
+        return;
+      }
+
+      if (novaSenha !== confirmaSenha) {
+        document.getElementById('reset-error').innerText = 'As senhas não coincidem.';
+        return;
+      }
+
+      const { error } = await sb.auth.updateUser({ password: novaSenha });
+
+      if (error) {
+        document.getElementById('reset-error').innerText = error.message || 'Não foi possível atualizar a senha.';
+        return;
+      }
+
+      emRecuperacaoSenha = false;
+      document.getElementById('new-password').value = '';
+      document.getElementById('confirm-password').value = '';
+      document.getElementById('reset-info').innerText = 'Senha atualizada com sucesso! A abrir o painel...';
+
+      setTimeout(() => {
+        window.history.replaceState(null, '', window.location.pathname);
+        mostrarApp();
+      }, 900);
+    }
+
     async function logout() {
       await sb.auth.signOut();
       location.reload();
     }
 
     function mostrarApp() {
+      emRecuperacaoSenha = false;
       document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('reset-password-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       carregarDados();
     }
@@ -209,7 +432,7 @@
           <span>${e.descricao}</span>
           <div class="flex items-center gap-2">
             <span class="font-semibold text-emerald-600 dark:text-emerald-400">${fmt(e.valor)}</span>
-            <button onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+            <button type="button" onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
           </div>
         </li>
       `).join('');
@@ -222,8 +445,77 @@
           <td class="p-2 text-xs">${d.parcela_info || '-'}</td>
           <td class="p-2 text-xs">${d.data_vencimento ? d.data_vencimento.split('-').reverse().join('/') : '-'}</td>
           <td class="p-2 text-right font-semibold">${fmt(d.valor)}</td>
-          <td class="p-2 text-right"><button onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button></td>
+          <td class="p-2 text-right"><button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button></td>
         </tr>
       `).join('');
 
-      atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido
+      atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido));
+    }
+
+    async function addEntrada() {
+      const mes_referencia = document.getElementById('mes-filtro').value;
+      const descricao = document.getElementById('ent-desc').value;
+      const valor = parseFloat(document.getElementById('ent-val').value);
+      if (!descricao || !valor) return;
+      await sb.from('entradas').insert([{ mes_referencia, descricao, valor }]);
+      document.getElementById('ent-desc').value = '';
+      document.getElementById('ent-val').value = '';
+      carregarDados();
+    }
+
+    async function addDespesa() {
+      const mes_referencia = document.getElementById('mes-filtro').value;
+      const descricao = document.getElementById('desp-desc').value;
+      const valor = parseFloat(document.getElementById('desp-val').value);
+      const parcela_info = document.getElementById('desp-parc').value;
+      const data_vencimento = document.getElementById('desp-venc').value || null;
+      if (!descricao || !valor) return;
+      await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
+      document.getElementById('desp-desc').value = '';
+      document.getElementById('desp-val').value = '';
+      document.getElementById('desp-parc').value = '';
+      carregarDados();
+    }
+
+    async function togglePago(id, novoStatus) {
+      await sb.from('despesas').update({
+        pago: novoStatus,
+        data_pagamento: novoStatus ? new Date().toISOString().slice(0, 10) : null
+      }).eq('id', id);
+      carregarDados();
+    }
+
+    async function deletar(tabela, id) {
+      if (!confirm('Excluir este lançamento?')) return;
+      await sb.from(tabela).delete().eq('id', id);
+      carregarDados();
+    }
+
+    function atualizarGrafico(pago, pendente, livre) {
+      ultimosDadosGrafico = [pago, pendente, livre];
+      const ctx = document.getElementById('grafico');
+      const modoEscuro = document.documentElement.classList.contains('dark');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Já Pago', 'Falta Pagar', 'Saldo Livre'],
+          datasets: [{
+            data: [pago, pendente, livre],
+            backgroundColor: ['#10b981', '#f59e0b', '#6366f1'],
+            borderColor: modoEscuro ? '#0f172a' : '#ffffff'
+          }]
+        },
+        options: {
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: modoEscuro ? '#cbd5e1' : '#334155' }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
