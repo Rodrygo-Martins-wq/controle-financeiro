@@ -75,15 +75,29 @@
     <!-- Cabeçalho -->
     <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
       <div>
-        <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal de ganhos, contas, parcelas e carteira</p>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
+          <span id="badge-periodo" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+            Mês Atual
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas e carteira</p>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           🌙 Tema Escuro
         </button>
+        <button type="button" onclick="ajustarMes(-1)" title="Mês anterior" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 py-2 rounded-lg text-sm font-medium">
+          ◀
+        </button>
         <input type="month" id="mes-filtro" onchange="carregarDados()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg font-medium" />
-        <button type="button" onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline">Sair</button>
+        <button type="button" onclick="ajustarMes(1)" title="Próximo mês" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 py-2 rounded-lg text-sm font-medium">
+          ▶
+        </button>
+        <button type="button" onclick="irParaMes('2027-01')" class="border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
+          Ir para Jan/2027
+        </button>
+        <button type="button" onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline ml-1">Sair</button>
       </div>
     </div>
 
@@ -141,7 +155,7 @@
           <div>
             <h2 class="font-bold text-lg dark:text-white mb-1">Resumo Rápido do Período</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400">
-              O <strong>Saldo Real na Carteira</strong> considera o que entrou no mês menos o que já foi pago até agora (mais ajustes manuais da carteira, se houver).
+              Altere o seletor de mês no topo (ou clique em <strong>Ir para Jan/2027</strong>) para planejar e lançar ganhos, contas e parcelas de meses futuros.
             </p>
           </div>
 
@@ -177,12 +191,17 @@
 
     <!-- TELA 2: GANHOS (ATIVO) -->
     <section id="tela-ganhos" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-emerald-700 dark:text-emerald-400">Ganhos do Mês (Ativo)</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Salário, benefícios, triênio e outras entradas</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Salário, benefícios, triênio e outras entradas do mês selecionado</p>
         </div>
-        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="copiarGanhosProximoMes()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Copiar ganhos para próximo mês
+          </button>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -205,12 +224,17 @@
 
     <!-- TELA 3: DESPESAS / CONTAS E CARTÕES -->
     <section id="tela-despesas" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Marque o checkbox para atualizar o que já foi pago e o valor real da carteira</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Lance contas futuras ou copie lançamentos em aberto para o próximo mês</p>
         </div>
-        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="copiarDespesasProximoMes()" class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Copiar contas para próximo mês
+          </button>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
       </div>
 
       <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
@@ -218,7 +242,7 @@
         <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3">
           <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
           <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
-          <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          <input id="desp-parc" placeholder="Parcela (ex: 04 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
         </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
           <input id="desp-venc" type="date" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
@@ -306,7 +330,72 @@
     let modoAuth = 'login';
     let emRecuperacaoSenha = false;
     let telaAtual = 'visao';
+    let entradasAtuais = [];
+    let despesasAtuais = [];
+
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function mesAtualSistema() {
+      return new Date().toISOString().slice(0, 7);
+    }
+
+    function somarMeses(ym, delta) {
+      const [ano, mes] = ym.split('-').map(Number);
+      const dt = new Date(ano, mes - 1 + delta, 1);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function somarMesesDataISO(dataISO, delta) {
+      if (!dataISO) return null;
+      const [ano, mes, dia] = dataISO.split('-').map(Number);
+      const ultimoDia = new Date(ano, mes - 1 + delta + 1, 0).getDate();
+      const diaSeguro = Math.min(dia, ultimoDia);
+      const dt = new Date(ano, mes - 1 + delta, diaSeguro);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function avancarParcela(parcelaInfo) {
+      if (!parcelaInfo) return null;
+      const match = parcelaInfo.trim().match(/^(\d+)\s+de\s+(\d+)$/i);
+      if (!match) return parcelaInfo;
+      const atual = parseInt(match[1], 10);
+      const total = parseInt(match[2], 10);
+      if (atual >= total) return null; // já terminou todas as parcelas
+      const prox = String(atual + 1).padStart(match[1].length, '0');
+      return `${prox} de ${match[2]}`;
+    }
+
+    function atualizarIndicadorPeriodo(ym) {
+      const badge = document.getElementById('badge-periodo');
+      const atual = mesAtualSistema();
+      if (!badge || !ym) return;
+
+      if (ym > atual) {
+        badge.innerText = `Lançamento Futuro (${ym})`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300';
+      } else if (ym < atual) {
+        badge.innerText = `Período Anterior (${ym})`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      } else {
+        badge.innerText = `Mês Atual (${ym})`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300';
+      }
+    }
+
+    function irParaMes(ym) {
+      document.getElementById('mes-filtro').value = ym;
+      carregarDados();
+    }
+
+    function ajustarMes(delta) {
+      const atual = document.getElementById('mes-filtro').value || mesAtualSistema();
+      irParaMes(somarMeses(atual, delta));
+    }
 
     function aplicarTema(tema) {
       const html = document.documentElement;
@@ -424,7 +513,7 @@
       }
     }
 
-    document.getElementById('mes-filtro').value = new Date().toISOString().slice(0, 7);
+    document.getElementById('mes-filtro').value = mesAtualSistema();
 
     sb.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -557,8 +646,13 @@
 
     async function carregarDados() {
       const mes = document.getElementById('mes-filtro').value;
+      atualizarIndicadorPeriodo(mes);
+
       const { data: entradas } = await sb.from('entradas').select('*').eq('mes_referencia', mes).order('id');
       const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
+
+      entradasAtuais = entradas || [];
+      despesasAtuais = despesas || [];
 
       let ajustes = [];
       const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
@@ -569,14 +663,13 @@
         document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
       }
 
-      const totalGanhos = (entradas || []).reduce((s, i) => s + Number(i.valor), 0);
-      const totalDespesas = (despesas || []).reduce((s, i) => s + Number(i.valor), 0);
-      const totalPago = (despesas || []).filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
+      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
       const faltaPagar = totalDespesas - totalPago;
       const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
       const totalAjustesCarteira = ajustes.reduce((s, i) => s + Number(i.valor), 0);
 
-      // Valor real do que você tem no mês: entradas menos o que já saiu (pago) + ajustes manuais
       const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
       const disponivelAposPendencias = valorRealCarteira - faltaPagar;
 
@@ -595,8 +688,8 @@
       document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
       document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
 
-      document.getElementById('lista-entradas').innerHTML = (entradas || []).length
-        ? (entradas || []).map(e => `
+      document.getElementById('lista-entradas').innerHTML = entradasAtuais.length
+        ? entradasAtuais.map(e => `
           <li class="py-2.5 flex justify-between items-center">
             <span>${e.descricao}</span>
             <div class="flex items-center gap-3">
@@ -607,8 +700,8 @@
         `).join('')
         : `<li class="py-4 text-center text-slate-400">Nenhum ganho lançado neste mês.</li>`;
 
-      document.getElementById('lista-despesas').innerHTML = (despesas || []).length
-        ? (despesas || []).map(d => `
+      document.getElementById('lista-despesas').innerHTML = despesasAtuais.length
+        ? despesasAtuais.map(d => `
           <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 dark:text-slate-500 line-through' : ''}">
             <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
             <td class="p-2 font-medium">${d.descricao}</td>
@@ -639,86 +732,69 @@
       atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
     }
 
-    async function addEntrada() {
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('ent-desc').value.trim();
-      const valor = parseFloat(document.getElementById('ent-val').value);
-      if (!descricao || isNaN(valor)) return;
-      await sb.from('entradas').insert([{ mes_referencia, descricao, valor }]);
-      document.getElementById('ent-desc').value = '';
-      document.getElementById('ent-val').value = '';
-      carregarDados();
-    }
-
-    async function addDespesa() {
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('desp-desc').value.trim();
-      const valor = parseFloat(document.getElementById('desp-val').value);
-      const parcela_info = document.getElementById('desp-parc').value.trim();
-      const data_vencimento = document.getElementById('desp-venc').value || null;
-      if (!descricao || isNaN(valor)) return;
-      await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
-      document.getElementById('desp-desc').value = '';
-      document.getElementById('desp-val').value = '';
-      document.getElementById('desp-parc').value = '';
-      carregarDados();
-    }
-
-    async function addAjusteCarteira() {
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('cart-desc').value.trim();
-      const valor = parseFloat(document.getElementById('cart-val').value);
-      if (!descricao || isNaN(valor)) return;
-      const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
-      if (error) {
-        document.getElementById('cart-msg').innerText = 'Crie primeiro a tabela carteira_ajustes no SQL Editor do Supabase.';
+    async function copiarGanhosProximoMes() {
+      const mesAtual = document.getElementById('mes-filtro').value;
+      const proxMes = somarMeses(mesAtual, 1);
+      if (!entradasAtuais.length) {
+        alert('Não há ganhos neste mês para copiar.');
         return;
       }
-      document.getElementById('cart-desc').value = '';
-      document.getElementById('cart-val').value = '';
-      carregarDados();
+      if (!confirm(`Copiar ${entradasAtuais.length} ganho(s) de ${mesAtual} para ${proxMes}?`)) return;
+
+      const novos = entradasAtuais.map(e => ({
+        mes_referencia: proxMes,
+        descricao: e.descricao,
+        valor: Number(e.valor)
+      }));
+
+      const { error } = await sb.from('entradas').insert(novos);
+      if (error) {
+        alert('Erro ao copiar ganhos para o próximo mês.');
+        return;
+      }
+      irParaMes(proxMes);
     }
 
-    async function togglePago(id, novoStatus) {
-      await sb.from('despesas').update({
-        pago: novoStatus,
-        data_pagamento: novoStatus ? new Date().toISOString().slice(0, 10) : null
-      }).eq('id', id);
-      carregarDados();
-    }
+    async function copiarDespesasProximoMes() {
+      const mesAtual = document.getElementById('mes-filtro').value;
+      const proxMes = somarMeses(mesAtual, 1);
+      if (!despesasAtuais.length) {
+        alert('Não há contas neste mês para copiar.');
+        return;
+      }
+      if (!confirm(`Copiar contas/parcelas de ${mesAtual} para ${proxMes} (avançando parcelas e vencimentos)?`)) return;
 
-    async function deletar(tabela, id) {
-      if (!confirm('Excluir este lançamento?')) return;
-      await sb.from(tabela).delete().eq('id', id);
-      carregarDados();
-    }
-
-    function atualizarGrafico(pago, pendente, livre) {
-      ultimosDadosGrafico = [pago, pendente, livre];
-      const canvas = document.getElementById('grafico');
-      if (!canvas || canvas.offsetParent === null) return;
-      const modoEscuro = document.documentElement.classList.contains('dark');
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(canvas, {
-        type: 'doughnut',
-        data: {
-          labels: ['Já Pago', 'Falta Pagar', 'Saldo Real'],
-          datasets: [{
-            data: [pago, pendente, livre],
-            backgroundColor: ['#10b981', '#f59e0b', '#6366f1'],
-            borderColor: modoEscuro ? '#0f172a' : '#ffffff'
-          }]
-        },
-        options: {
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { color: modoEscuro ? '#cbd5e1' : '#334155' }
-            }
-          }
+      const novos = [];
+      for (const d of despesasAtuais) {
+        let proxParcela = d.parcela_info;
+        if (d.parcela_info && /^\d+\s+de\s+\d+$/i.test(d.parcela_info.trim())) {
+          proxParcela = avancarParcela(d.parcela_info);
+          if (!proxParcela) continue; // parcela já finalizada no mês anterior
         }
-      });
+        novos.push({
+          mes_referencia: proxMes,
+          descricao: d.descricao,
+          categoria: d.categoria || null,
+          valor: Number(d.valor),
+          parcela_info: proxParcela,
+          data_vencimento: somarMesesDataISO(d.data_vencimento, 1),
+          pago: false,
+          data_pagamento: null
+        });
+      }
+
+      if (!novos.length) {
+        alert('Nenhuma conta/parcela restante para avançar no próximo mês.');
+        return;
+      }
+
+      const { error } = await sb.from('despesas').insert(novos);
+      if (error) {
+        alert('Erro ao copiar contas para o próximo mês.');
+        return;
+      }
+      irParaMes(proxMes);
     }
-  </script>
-</body>
-</html>
+
+    async function addEntrada() {
+      const
