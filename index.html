@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle Financeiro Pessoal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class'
     };
   </script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -130,6 +130,7 @@
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let chartInstance = null;
+    let ultimosDadosGrafico = [0, 0, 0];
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
     function aplicarTema(tema) {
@@ -143,6 +144,9 @@
         if (btn) btn.innerText = '🌙 Tema Escuro';
       }
       localStorage.setItem('tema_dashboard', tema);
+      if (chartInstance) {
+        atualizarGrafico(...ultimosDadosGrafico);
+      }
     }
 
     function alternarTema() {
@@ -222,63 +226,4 @@
         </tr>
       `).join('');
 
-      atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido));
-    }
-
-    async function addEntrada() {
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('ent-desc').value;
-      const valor = parseFloat(document.getElementById('ent-val').value);
-      if (!descricao || !valor) return;
-      await sb.from('entradas').insert([{ mes_referencia, descricao, valor }]);
-      document.getElementById('ent-desc').value = '';
-      document.getElementById('ent-val').value = '';
-      carregarDados();
-    }
-
-    async function addDespesa() {
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('desp-desc').value;
-      const valor = parseFloat(document.getElementById('desp-val').value);
-      const parcela_info = document.getElementById('desp-parc').value;
-      const data_vencimento = document.getElementById('desp-venc').value || null;
-      if (!descricao || !valor) return;
-      await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
-      document.getElementById('desp-desc').value = '';
-      document.getElementById('desp-val').value = '';
-      document.getElementById('desp-parc').value = '';
-      carregarDados();
-    }
-
-    async function togglePago(id, novoStatus) {
-      await sb.from('despesas').update({
-        pago: novoStatus,
-        data_pagamento: novoStatus ? new Date().toISOString().slice(0, 10) : null
-      }).eq('id', id);
-      carregarDados();
-    }
-
-    async function deletar(tabela, id) {
-      if (!confirm('Excluir este lançamento?')) return;
-      await sb.from(tabela).delete().eq('id', id);
-      carregarDados();
-    }
-
-    function atualizarGrafico(pago, pendente, livre) {
-      const ctx = document.getElementById('grafico');
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: ['Já Pago', 'Falta Pagar', 'Saldo Livre'],
-          datasets: [{
-            data: [pago, pendente, livre],
-            backgroundColor: ['#10b981', '#f59e0b', '#6366f1']
-          }]
-        },
-        options: { plugins: { legend: { position: 'bottom' } } }
-      });
-    }
-  </script>
-</body>
-</html>
+      atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido
