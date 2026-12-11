@@ -40,7 +40,12 @@
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 rounded-lg text-sm font-medium">🌙 Tema Escuro</button>
-        <input type="month" id="mes-filtro" onchange="carregarDados()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 rounded-lg font-medium" />
+        <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-lg p-1">
+          <button type="button" onclick="mudarMes(-1)" title="Mês anterior" class="px-2.5 py-1.5 rounded-md text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">← Anterior</button>
+          <input type="month" id="mes-filtro" onchange="carregarDados()" class="border-0 bg-transparent px-2 py-1 text-sm font-medium focus:outline-none" />
+          <button type="button" onclick="mudarMes(1)" title="Próximo mês" class="px-2.5 py-1.5 rounded-md text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Próximo →</button>
+          <button type="button" onclick="irParaMesAtual()" title="Voltar para o mês atual" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Hoje</button>
+        </div>
         <button type="button" onclick="logout()" class="text-sm text-red-600 hover:underline">Sair</button>
       </div>
     </div>
@@ -63,7 +68,7 @@
         🐷 Cofrinho CDI
       </button>
       <button id="nav-backup" type="button" onclick="navegarTela('backup')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        💾 Backup & Exportar
+        💾 Backup &amp; Exportar
       </button>
     </div>
 
@@ -209,9 +214,28 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Ajustes manuais no mês com edição inline e exclusão</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Saldo apurado no mês e ajustes manuais com edição inline e exclusão</p>
         </div>
         <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-indigo-500">
+          <span class="text-xs text-slate-500 uppercase font-semibold block">Saldo Atual na Carteira</span>
+          <strong id="cart-resumo-saldo" class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 block">R$ 0,00</strong>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <span class="text-xs text-slate-500 uppercase font-semibold block">Ganhos do Mês</span>
+          <strong id="cart-resumo-ganhos" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">R$ 0,00</strong>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
+          <span class="text-xs text-slate-500 uppercase font-semibold block">Contas Pagas</span>
+          <strong id="cart-resumo-pago" class="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1 block">R$ 0,00</strong>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-slate-500">
+          <span class="text-xs text-slate-500 uppercase font-semibold block">Ajustes no Mês</span>
+          <strong id="cart-resumo-ajustes" class="text-xl font-bold mt-1 block">R$ 0,00</strong>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -304,7 +328,7 @@
     <section id="tela-backup" class="hidden space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-xl font-bold dark:text-white">Backup & Exportar</h2>
+          <h2 class="text-xl font-bold dark:text-white">Backup &amp; Exportar</h2>
           <p class="text-sm text-slate-500 dark:text-slate-400">Exporte o mês atual ou faça cópia de segurança em JSON</p>
         </div>
         <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
@@ -345,10 +369,30 @@
 
     function escaparHTML(v) {
       return String(v ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function chaveLocalCarteira(mes) {
+      return `carteira_ajustes_${mes || 'padrao'}`;
+    }
+
+    function lerAjustesLocais(mes) {
+      try {
+        const raw = localStorage.getItem(chaveLocalCarteira(mes));
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function salvarAjustesLocais(mes, lista) {
+      try {
+        localStorage.setItem(chaveLocalCarteira(mes), JSON.stringify(lista));
+      } catch (_) {}
     }
 
     function alternarTema() {
@@ -390,6 +434,31 @@
         window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, segundosExtrasCofrinho);
         previsualizarNovoAporteCdi();
       }
+    }
+
+    function irParaMesAtual() {
+      const inputMes = document.getElementById('mes-filtro');
+      if (!inputMes) return;
+      const agora = new Date();
+      const ano = agora.getFullYear();
+      const mes = String(agora.getMonth() + 1).padStart(2, '0');
+      inputMes.value = `${ano}-${mes}`;
+      carregarDados();
+    }
+
+    function mudarMes(delta) {
+      const inputMes = document.getElementById('mes-filtro');
+      if (!inputMes) return;
+      const atual = inputMes.value || new Date().toISOString().slice(0, 7);
+      const [anoStr, mesStr] = atual.split('-');
+      const ano = Number(anoStr);
+      const mesIdx = Number(mesStr) - 1;
+      if (isNaN(ano) || isNaN(mesIdx)) return;
+      const dataAlvo = new Date(ano, mesIdx + Number(delta), 1);
+      const novoAno = dataAlvo.getFullYear();
+      const novoMes = String(dataAlvo.getMonth() + 1).padStart(2, '0');
+      inputMes.value = `${novoAno}-${novoMes}`;
+      carregarDados();
     }
 
     document.getElementById('mes-filtro').value = new Date().toISOString().slice(0, 7);
@@ -485,6 +554,16 @@
       }
 
       const { error } = await sb.from(tabela).update(payload).eq('id', id);
+      if (error && tabela === 'carteira_ajustes') {
+        const mes = document.getElementById('mes-filtro').value;
+        const atualizados = lerAjustesLocais(mes).map((item) =>
+          Number(item.id) === Number(id) ? { ...item, descricao, valor } : item
+        );
+        salvarAjustesLocais(mes, atualizados);
+        editandoItem = null;
+        await carregarDados();
+        return;
+      }
       if (error) {
         alert('Erro ao salvar edição: ' + error.message);
         return;
@@ -713,7 +792,8 @@
       const linhas = ['tipo;descricao;parcela;vencimento;pago;valor'];
       entradasAtuais.forEach((e) => linhas.push(`ganho;"${String(e.descricao).replace(/"/g, '""')}";;;sim;${Number(e.valor)}`));
       despesasAtuais.forEach((d) => linhas.push(`despesa;"${String(d.descricao).replace(/"/g, '""')}";"${String(d.parcela_info || '').replace(/"/g, '""')}";${d.data_vencimento || ''};${d.pago ? 'sim' : 'nao'};${Number(d.valor)}`));
-      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['﻿' + linhas.join('
+')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -748,7 +828,10 @@
         ajustesAtuais = resCart.data;
         document.getElementById('cart-msg').innerText = '';
       } else {
-        document.getElementById('cart-msg').innerText = 'Crie a tabela carteira_ajustes no Supabase para salvar ajustes.';
+        ajustesAtuais = lerAjustesLocais(mes);
+        document.getElementById('cart-msg').innerText = resCart.error
+          ? 'Tabela carteira_ajustes não encontrada no Supabase: exibindo/salvando localmente neste navegador.'
+          : '';
       }
 
       movimentosCofrinho = [];
@@ -774,6 +857,15 @@
       document.getElementById('card-pendente').innerText = fmt(faltaPagar);
       document.getElementById('card-carteira').innerText = fmt(saldoCarteira);
       document.getElementById('card-saldo').innerText = `Previsto: ${fmt(saldoLiquido)}`;
+
+      const elCartSaldo = document.getElementById('cart-resumo-saldo');
+      const elCartGanhos = document.getElementById('cart-resumo-ganhos');
+      const elCartPago = document.getElementById('cart-resumo-pago');
+      const elCartAjustes = document.getElementById('cart-resumo-ajustes');
+      if (elCartSaldo) elCartSaldo.innerText = fmt(saldoCarteira);
+      if (elCartGanhos) elCartGanhos.innerText = fmt(totalGanhos);
+      if (elCartPago) elCartPago.innerText = fmt(totalPago);
+      if (elCartAjustes) elCartAjustes.innerText = fmt(totalAjustes);
 
       renderizarEntradas();
       renderizarDespesas();
@@ -823,7 +915,13 @@
       if (!descricao || isNaN(valor)) return;
       const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
       if (error) {
-        document.getElementById('cart-msg').innerText = 'Crie a tabela carteira_ajustes no Supabase para salvar ajustes.';
+        const atual = lerAjustesLocais(mes_referencia);
+        atual.push({ id: Date.now(), mes_referencia, descricao, valor });
+        salvarAjustesLocais(mes_referencia, atual);
+        document.getElementById('cart-desc').value = '';
+        document.getElementById('cart-val').value = '';
+        document.getElementById('cart-msg').innerText = 'Salvo localmente (crie a tabela carteira_ajustes no Supabase para sincronizar na nuvem).';
+        carregarDados();
         return;
       }
       document.getElementById('cart-desc').value = '';
@@ -841,7 +939,12 @@
 
     async function deletar(tabela, id) {
       if (!confirm('Excluir este lançamento?')) return;
-      await sb.from(tabela).delete().eq('id', id);
+      const { error } = await sb.from(tabela).delete().eq('id', id);
+      if (error && tabela === 'carteira_ajustes') {
+        const mes = document.getElementById('mes-filtro').value;
+        const filtrados = lerAjustesLocais(mes).filter((item) => Number(item.id) !== Number(id));
+        salvarAjustesLocais(mes, filtrados);
+      }
       carregarDados();
     }
 
