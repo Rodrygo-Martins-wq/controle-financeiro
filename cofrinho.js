@@ -10,6 +10,12 @@ window.CofrinhoCDI = (() => {
       maximumFractionDigits: 4
     });
 
+  const fmtPct = (v) =>
+    `${Number(v || 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}%`;
+
   function formatarDataBR(dataISO) {
     if (!dataISO) return null;
     const partes = String(dataISO).slice(0, 10).split('-');
@@ -19,10 +25,10 @@ window.CofrinhoCDI = (() => {
 
   function escaparAttr(str) {
     return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+      .replace(/&/g, '&')
+      .replace(/"/g, '"')
+      .replace(/</g, '<')
+      .replace(/>/g, '>');
   }
 
   function getTaxaAnual() {
@@ -94,13 +100,17 @@ window.CofrinhoCDI = (() => {
     const ganhoPorSegundo = (saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1)) / 86400;
     const saldoAtual = saldoBase + ganhoPorSegundo * segundosExtras;
     const rendimento = saldoAtual - principal;
+    const pctRendimento = principal > 0 ? (rendimento / principal) * 100 : 0;
     const ganhoDiarioEstimado = saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1);
+    const pctDiarioEstimado = saldoBase > 0 ? (ganhoDiarioEstimado / saldoBase) * 100 : 0;
 
     return {
       principal,
       saldoAtual,
       rendimento,
+      pctRendimento,
       ganhoDiarioEstimado,
+      pctDiarioEstimado,
       pctCdi: Number(item.percentual_cdi) || 100
     };
   }
@@ -128,13 +138,20 @@ window.CofrinhoCDI = (() => {
 
       const elSaldoItem = document.getElementById(`cofre-item-saldo-${item.id}`);
       const elRendItem = document.getElementById(`cofre-item-rend-${item.id}`);
+      const elDiarioItem = document.getElementById(`cofre-item-diario-${item.id}`);
+
       if (elSaldoItem) elSaldoItem.innerText = fmtVivo(calc.saldoAtual);
       if (elRendItem) {
-        elRendItem.innerText = `${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}`;
+        elRendItem.innerText = `${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)} (${calc.pctRendimento >= 0 ? '+' : ''}${fmtPct(calc.pctRendimento)})`;
+      }
+      if (elDiarioItem) {
+        elDiarioItem.innerText = `Diário: +${fmtVivo(calc.ganhoDiarioEstimado)} (+${fmtPct(calc.pctDiarioEstimado)})`;
       }
     });
 
     const totalRendimento = totalSaldo - totalPrincipal;
+    const totalPctRend = totalPrincipal > 0 ? (totalRendimento / totalPrincipal) * 100 : 0;
+    const totalPctDia = totalSaldo > 0 ? (totalGanhoDia / totalSaldo) * 100 : 0;
     const mediaPct = ultimosMovimentos.length ? (somaPct / ultimosMovimentos.length).toFixed(0) : 100;
 
     const elVivo = document.getElementById('cofre-saldo-vivo');
@@ -146,8 +163,12 @@ window.CofrinhoCDI = (() => {
 
     if (elVivo) elVivo.innerText = fmtVivo(totalSaldo);
     if (elPrincipal) elPrincipal.innerText = fmt(totalPrincipal);
-    if (elRend) elRend.innerText = `${totalRendimento >= 0 ? '+' : ''}${fmtVivo(totalRendimento)}`;
-    if (elRitmo) elRitmo.innerText = `Ritmo: +${fmtVivo(totalGanhoDia)}/dia útil`;
+    if (elRend) {
+      elRend.innerText = `${totalRendimento >= 0 ? '+' : ''}${fmtVivo(totalRendimento)} (${totalPctRend >= 0 ? '+' : ''}${fmtPct(totalPctRend)})`;
+    }
+    if (elRitmo) {
+      elRitmo.innerText = `Diário: +${fmtVivo(totalGanhoDia)} (+${fmtPct(totalPctDia)})`;
+    }
     if (elMedia) elMedia.innerText = `Média: ${mediaPct}% do CDI (${getTaxaAnual().toFixed(2)}% a.a.)`;
     if (elResumo) elResumo.innerText = fmtVivo(totalSaldo);
   }
@@ -260,7 +281,8 @@ window.CofrinhoCDI = (() => {
                   <div class="flex items-center gap-3">
                     <div class="text-right tabular-nums">
                       <p id="cofre-item-saldo-${item.id}" class="font-bold text-teal-600 dark:text-teal-400">${fmtVivo(calc.saldoAtual)}</p>
-                      <p id="cofre-item-rend-${item.id}" class="text-[11px] text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}</p>
+                      <p id="cofre-item-rend-${item.id}" class="text-[11px] text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)} (${calc.pctRendimento >= 0 ? '+' : ''}${fmtPct(calc.pctRendimento)})</p>
+                      <p id="cofre-item-diario-${item.id}" class="text-[11px] text-slate-500 dark:text-slate-400">Diário: +${fmtVivo(calc.ganhoDiarioEstimado)} (+${fmtPct(calc.pctDiarioEstimado)})</p>
                     </div>
                     <button type="button" data-cofre-edit="${item.id}" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Editar</button>
                     <button type="button" data-cofre-del="${item.id}" class="text-xs text-red-400 hover:text-red-600">✕</button>
