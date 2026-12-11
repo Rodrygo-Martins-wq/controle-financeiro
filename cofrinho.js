@@ -19,10 +19,10 @@ window.CofrinhoCDI = (() => {
 
   function escaparAttr(str) {
     return String(str ?? '')
-      .replace(/&/g, '&')
-      .replace(/"/g, '"')
-      .replace(/</g, '<')
-      .replace(/>/g, '>');
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
 
   function getTaxaAnual() {
