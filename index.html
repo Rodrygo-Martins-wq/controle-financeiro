@@ -85,6 +85,12 @@
         <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas, carteira e cofrinho CDI</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportarExcel()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
+          📊 Exportar Excel
+        </button>
+        <button type="button" onclick="fazerBackupJSON()" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
+          💾 Backup JSON
+        </button>
         <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           🌙 Tema Escuro
         </button>
@@ -410,6 +416,7 @@
     let telaAtual = 'visao';
     let entradasAtuais = [];
     let despesasAtuais = [];
+    let ajustesAtuais = [];
     let movimentosCofrinho = [];
     let editandoItem = null;
     let puloSegundoCofrinho = 0;
@@ -466,6 +473,147 @@
       if (atual >= total) return null;
       const prox = String(atual + 1).padStart(match[1].length, '0');
       return `${prox} de ${match[2]}`;
+    }
+
+    function escaparHTML(valor) {
+      return String(valor ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function baixarArquivo(conteudo, nomeArquivo, tipoMime) {
+      const blob = new Blob([conteudo], { type: tipoMime });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportarExcel() {
+      const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
+      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
+      const faltaPagar = totalDespesas - totalPago;
+      const totalAjustes = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const saldoRealCarteira = totalGanhos - totalPago + totalAjustes;
+
+      const linhasGanhos = entradasAtuais.map(e => `
+        <tr>
+          <td>${escaparHTML(e.descricao)}</td>
+          <td>${escaparHTML(formatarDataBR(e.data_recebimento) || '-')}</td>
+          <td>${Number(e.valor).toFixed(2).replace('.', ',')}</td>
+        </tr>
+      `).join('');
+
+      const linhasDespesas = despesasAtuais.map(d => `
+        <tr>
+          <td>${d.pago ? 'Pago' : 'Em aberto'}</td>
+          <td>${escaparHTML(d.descricao)}</td>
+          <td>${escaparHTML(d.parcela_info || '-')}</td>
+          <td>${escaparHTML(formatarDataBR(d.data_vencimento) || '-')}</td>
+          <td>${Number(d.valor).toFixed(2).replace('.', ',')}</td>
+        </tr>
+      `).join('');
+
+      const linhasCarteira = ajustesAtuais.map(a => `
+        <tr>
+          <td>${escaparHTML(a.descricao)}</td>
+          <td>${Number(a.valor).toFixed(2).replace('.', ',')}</td>
+        </tr>
+      `).join('');
+
+      const linhasCofrinho = movimentosCofrinho.map(c => {
+        const calc = window.CofrinhoCDI.calcularItem(c);
+        return `
+          <tr>
+            <td>${escaparHTML(c.descricao)}</td>
+            <td>${escaparHTML(formatarDataBR(c.data_inicio) || '-')}</td>
+            <td>${calc.pctCdi}</td>
+            <td>${calc.principal.toFixed(2).replace('.', ',')}</td>
+            <td>${calc.saldoAtual.toFixed(4).replace('.', ',')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const htmlPlanilha = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <h3>Resumo - ${escaparHTML(mes)}</h3>
+          <table border="1">
+            <tr><th>Indicador</th><th>Valor (R$)</th></tr>
+            <tr><td>Total Ganhos</td><td>${totalGanhos.toFixed(2).replace('.', ',')}</td></tr>
+            <tr><td>Total Despesas</td><td>${totalDespesas.toFixed(2).replace('.', ',')}</td></tr>
+            <tr><td>Já Pago</td><td>${totalPago.toFixed(2).replace('.', ',')}</td></tr>
+            <tr><td>Falta Pagar</td><td>${faltaPagar.toFixed(2).replace('.', ',')}</td></tr>
+            <tr><td>Saldo Real na Carteira</td><td>${saldoRealCarteira.toFixed(2).replace('.', ',')}</td></tr>
+          </table>
+          <br/>
+          <h3>Ganhos (${escaparHTML(mes)})</h3>
+          <table border="1">
+            <tr><th>Descrição</th><th>Data Recebimento</th><th>Valor (R$)</th></tr>
+            ${linhasGanhos || '<tr><td colspan="3">Sem ganhos no mês</td></tr>'}
+          </table>
+          <br/>
+          <h3>Contas e Cartões (${escaparHTML(mes)})</h3>
+          <table border="1">
+            <tr><th>Status</th><th>Descrição</th><th>Parcela</th><th>Vencimento</th><th>Valor (R$)</th></tr>
+            ${linhasDespesas || '<tr><td colspan="5">Sem contas no mês</td></tr>'}
+          </table>
+          <br/>
+          <h3>Ajustes da Carteira (${escaparHTML(mes)})</h3>
+          <table border="1">
+            <tr><th>Descrição</th><th>Valor (R$)</th></tr>
+            ${linhasCarteira || '<tr><td colspan="2">Sem ajustes no mês</td></tr>'}
+          </table>
+          <br/>
+          <h3>Cofrinho CDI</h3>
+          <table border="1">
+            <tr><th>Descrição</th><th>Data Início</th><th>% CDI</th><th>Valor Inicial (R$)</th><th>Saldo Atual (R$)</th></tr>
+            ${linhasCofrinho || '<tr><td colspan="5">Sem aportes no cofrinho</td></tr>'}
+          </table>
+        </body>
+        </html>
+      `;
+
+      baixarArquivo(
+        '\ufeff' + htmlPlanilha,
+        `controle-financeiro-${mes}.xls`,
+        'application/vnd.ms-excel;charset=utf-8;'
+      );
+    }
+
+    async function fazerBackupJSON() {
+      const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
+      const { data: todasEntradas } = await sb.from('entradas').select('*').order('id');
+      const { data: todasDespesas } = await sb.from('despesas').select('*').order('id');
+      const resCart = await sb.from('carteira_ajustes').select('*').order('id');
+      const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
+
+      const payloadBackup = {
+        gerado_em: new Date().toISOString(),
+        mes_selecionado: mes,
+        taxa_cdi_anual: window.CofrinhoCDI.getTaxaAnual(),
+        entradas: todasEntradas || entradasAtuais,
+        despesas: todasDespesas || despesasAtuais,
+        carteira_ajustes: (!resCart.error && Array.isArray(resCart.data)) ? resCart.data : ajustesAtuais,
+        cofrinho_movimentos: (!resCofre.error && Array.isArray(resCofre.data)) ? resCofre.data : movimentosCofrinho
+      };
+
+      baixarArquivo(
+        JSON.stringify(payloadBackup, null, 2),
+        `backup-financeiro-${hojeISO()}.json`,
+        'application/json;charset=utf-8;'
+      );
     }
 
     function salvarTaxaCdi() {
@@ -1000,10 +1148,10 @@
       entradasAtuais = resEntradas.data || [];
       despesasAtuais = despesas || [];
 
-      let ajustes = [];
+      ajustesAtuais = [];
       const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
       if (!resCart.error && Array.isArray(resCart.data)) {
-        ajustes = resCart.data;
+        ajustesAtuais = resCart.data;
         document.getElementById('cart-msg').innerText = '';
       } else {
         document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
@@ -1023,7 +1171,7 @@
       const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
       const faltaPagar = totalDespesas - totalPago;
       const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
-      const totalAjustesCarteira = ajustes.reduce((s, i) => s + Number(i.valor), 0);
+      const totalAjustesCarteira = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
 
       const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
       const disponivelAposPendencias = valorRealCarteira - faltaPagar;
@@ -1045,8 +1193,8 @@
       renderizarListas();
       renderizarCofrinho();
 
-      document.getElementById('lista-carteira').innerHTML = ajustes.length
-        ? ajustes.map(a => {
+      document.getElementById('lista-carteira').innerHTML = ajustesAtuais.length
+        ? ajustesAtuais.map(a => {
             const valNum = Number(a.valor);
             const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
             return `
