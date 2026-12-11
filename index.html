@@ -1,22 +1,1332 @@
-async function addEntrada() {
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle Financeiro Pessoal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
+
+  <!-- TELA DE LOGIN / CADASTRO / RECUPERAÇÃO -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
+      <div class="flex justify-between items-center mb-5">
+        <h1 id="auth-titulo" class="text-2xl font-bold text-slate-800 dark:text-white">Controle Financeiro</h1>
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors">
+          🌙 Escuro
+        </button>
+      </div>
+
+      <div id="auth-tabs" class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mb-4 text-xs font-medium">
+        <button id="tab-login" type="button" onclick="setModoAuth('login')" class="py-1.5 rounded-md bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm">Entrar</button>
+        <button id="tab-signup" type="button" onclick="setModoAuth('signup')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Criar conta</button>
+        <button id="tab-forgot" type="button" onclick="setModoAuth('forgot')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Esqueci</button>
+      </div>
+
+      <input id="email" type="email" placeholder="Seu e-mail" onkeydown="if(event.key==='Enter') submitAuth();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
+      <input id="password" type="password" placeholder="Sua senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') submitAuth();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
+
+      <button id="btn-auth-submit" type="button" onclick="submitAuth()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+        Entrar
+      </button>
+
+      <p id="login-error" class="text-red-500 dark:text-red-400 text-sm mt-3 text-center"></p>
+      <p id="login-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- TELA DE NOVA SENHA -->
+  <div id="reset-password-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-xl font-bold text-slate-800 dark:text-white">Definir Nova Senha</h1>
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors">
+          🌙 Escuro
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Digite sua nova senha para acessar o painel.</p>
+      <input id="new-password" type="password" placeholder="Nova senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') salvarNovaSenha();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
+      <input id="confirm-password" type="password" placeholder="Confirme a nova senha" onkeydown="if(event.key==='Enter') salvarNovaSenha();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
+
+      <button type="button" onclick="salvarNovaSenha()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+        Salvar nova senha
+      </button>
+
+      <button type="button" onclick="voltarParaLogin()" class="w-full mt-3 text-xs text-slate-500 dark:text-slate-400 hover:underline">
+        Voltar para o login
+      </button>
+
+      <p id="reset-error" class="text-red-500 dark:text-red-400 text-sm mt-3 text-center"></p>
+      <p id="reset-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div id="app-screen" class="hidden max-w-6xl mx-auto p-4 md:p-8">
+    <!-- Cabeçalho -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
+          <span id="badge-periodo" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+            Mês Atual
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas, carteira e cofrinho CDI</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
+          🌙 Tema Escuro
+        </button>
+        <button type="button" onclick="ajustarMes(-1)" title="Mês anterior" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 py-2 rounded-lg text-sm font-medium">
+          ◀
+        </button>
+        <input type="month" id="mes-filtro" onchange="carregarDados()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg font-medium" />
+        <button type="button" onclick="ajustarMes(1)" title="Próximo mês" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 py-2 rounded-lg text-sm font-medium">
+          ▶
+        </button>
+        <button type="button" onclick="irParaMes('2027-01')" class="border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
+          Ir para Jan/2027
+        </button>
+        <button type="button" onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline ml-1">Sair</button>
+      </div>
+    </div>
+
+    <!-- Navegação entre Telas -->
+    <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <button id="nav-visao" type="button" onclick="navegarTela('visao')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors">
+        Visão Geral
+      </button>
+      <button id="nav-ganhos" type="button" onclick="navegarTela('ganhos')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Ganhos (Ativo)
+      </button>
+      <button id="nav-despesas" type="button" onclick="navegarTela('despesas')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Contas e Cartões
+      </button>
+      <button id="nav-carteira" type="button" onclick="navegarTela('carteira')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Carteira (Valor Real)
+      </button>
+      <button id="nav-cofrinho" type="button" onclick="navegarTela('cofrinho')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        🐷 Cofrinho (CDI)
+      </button>
+    </div>
+
+    <!-- TELA 1: VISÃO GERAL -->
+    <section id="tela-visao" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button type="button" onclick="navegarTela('ganhos')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 hover:ring-2 hover:ring-emerald-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Ganhos (Ativo) →</p>
+          <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Clique para gerenciar ou editar ganhos</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-blue-500 hover:ring-2 hover:ring-blue-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Despesas Mês →</p>
+          <p id="card-despesas" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Clique para ver ou editar contas</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500 hover:ring-2 hover:ring-amber-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar →</p>
+          <p id="card-pendente" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Contas ainda não marcadas como pagas</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('carteira')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500 hover:ring-2 hover:ring-indigo-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Real na Carteira →</p>
+          <p id="card-carteira-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
+          <p id="card-saldo-previsto-sub" class="text-[11px] text-slate-400 mt-1">Previsto: R$ 0,00</p>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
+          <h2 class="font-semibold mb-3 self-start dark:text-white">Resumo do Mês</h2>
+          <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-lg dark:text-white mb-1">Resumo Rápido do Período</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Clique em <strong>Editar</strong> em qualquer ganho ou conta para alterar descrição, data, parcela, vencimento ou valor diretamente.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Já Pago no Mês</p>
+              <p id="resumo-pago" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Saldo Líquido Previsto</p>
+              <p id="resumo-previsto" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Ao Vivo)</p>
+              <button type="button" onclick="navegarTela('cofrinho')" id="resumo-cofrinho" class="text-lg font-bold text-teal-600 dark:text-teal-400 mt-0.5 hover:underline">R$ 0,0000</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="navegarTela('ganhos')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              + Gerenciar Ganhos
+            </button>
+            <button type="button" onclick="navegarTela('despesas')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              + Gerenciar Contas
+            </button>
+            <button type="button" onclick="navegarTela('cofrinho')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              🐷 Abrir Cofrinho CDI
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 2: GANHOS (ATIVO) -->
+    <section id="tela-ganhos" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-emerald-700 dark:text-emerald-400">Ganhos do Mês (Ativo)</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Informe o dia em que recebeu (ex: salário) e clique em Editar quando precisar ajustar</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="copiarGanhosProximoMes()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Copiar ganhos para próximo mês
+          </button>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho</h3>
+          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="mb-3">
+            <label for="ent-data" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Data em que recebeu</label>
+            <input id="ent-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          </div>
+          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Ganho</button>
+          <p id="ent-msg" class="text-xs text-amber-600 dark:text-amber-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold dark:text-white">Lançamentos de Ganhos</h3>
+            <span id="total-ganhos-tela" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
+          </div>
+          <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 3: DESPESAS / CONTAS E CARTÕES -->
+    <section id="tela-despesas" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Edite descrição, parcela, vencimento ou valor direto na linha</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="copiarDespesasProximoMes()" class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Copiar contas para próximo mês
+          </button>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3">
+          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
+          <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          <input id="desp-parc" placeholder="Parcela (ex: 04 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <input id="desp-venc" type="date" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
+          <button type="button" onclick="addDespesa()" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h3 class="font-bold mb-3 text-slate-800 dark:text-white">Lançamentos do Mês (Clique para marcar como Pago ou Editar)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="p-2">Pago</th>
+                <th class="p-2">Descrição</th>
+                <th class="p-2">Parcela</th>
+                <th class="p-2">Vencimento</th>
+                <th class="p-2 text-right">Valor</th>
+                <th class="p-2 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="lista-despesas" class="divide-y dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 4: CARTEIRA (VALOR REAL) -->
+    <section id="tela-carteira" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira — Valor Real</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas e ajustes manuais</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Valor Real na Carteira</p>
+          <p id="carteira-valor-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Ganhos - Contas Pagas + Ajustes</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Disponível Após Pendências</p>
+          <p id="carteira-apos-pendencias" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Valor Real - Falta Pagar</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar no Mês</p>
+          <p id="carteira-falta-pagar" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Contas ainda em aberto</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400 mb-2">+ Ajuste / Saldo Manual na Carteira</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            Use valores positivos (ex: <code>150.00</code>) para somar dinheiro guardado/extra ou negativos (ex: <code>-50.00</code>) para descontar saques/ajustes.
+          </p>
+          <input id="cart-desc" placeholder="Ex: Reserva em espécie, Saque, Ajuste" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="cart-val" type="number" step="0.01" placeholder="Valor (ex: 200.00 ou -45.50)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3 text-sm" />
+          <button type="button" onclick="addAjusteCarteira()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar na Carteira</button>
+          <p id="cart-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <h3 class="font-bold mb-3 dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
+          <ul id="lista-carteira" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 5: COFRINHO (CDI) -->
+    <section id="tela-cofrinho" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Rendimento em % do CDI</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Acompanhe o saldo crescendo de acordo com a taxa do CDI e a % contratada</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-900 border dark:border-slate-700 px-3 py-2 rounded-lg">
+            <span>CDI Anual (%):</span>
+            <input
+              id="taxa-cdi-anual"
+              type="number"
+              step="0.01"
+              value="10.65"
+              onchange="salvarTaxaCdi()"
+              class="w-20 bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold px-2 py-0.5 rounded border dark:border-slate-600 text-right"
+            />
+          </label>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Atual no Cofrinho (Ao Vivo)</p>
+          <p id="cofre-saldo-vivo" class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">R$ 0,0000</p>
+          <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1">Ritmo estimado: +R$ 0,00/dia útil</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-slate-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Guardado (Principal)</p>
+          <p id="cofre-principal" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Soma dos valores depositados</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Rendimento Acumulado</p>
+          <p id="cofre-rendimento" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">+R$ 0,0000</p>
+          <p id="cofre-media-pct" class="text-[11px] text-slate-400 mt-1">Média: 100% do CDI</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-teal-600 dark:text-teal-400 mb-3">+ Novo Depósito no Cofrinho</h3>
+          <input id="cofre-desc" placeholder="Ex: Reserva de Emergência, Viagem" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="cofre-val" type="number" step="0.01" placeholder="Valor inicial (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div>
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">% do CDI</label>
+              <input id="cofre-pct" type="number" step="1" value="100" placeholder="Ex: 100, 110" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Data de início</label>
+              <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+          </div>
+          <button type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium">Guardar no Cofrinho</button>
+          <p id="cofre-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <h3 class="font-bold mb-3 dark:text-white">Seus Aportes Rendendo</h3>
+          <ul id="lista-cofrinho" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://tfijqzvqkywezqzsecfy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_8dym2A-ahW79pNeZV5v6nQ_hpnplRRS';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let chartInstance = null;
+    let ultimosDadosGrafico = [0, 0, 0];
+    let modoAuth = 'login';
+    let emRecuperacaoSenha = false;
+    let telaAtual = 'visao';
+    let entradasAtuais = [];
+    let despesasAtuais = [];
+    let movimentosCofrinho = [];
+    let editandoItem = null;
+    let puloSegundoCofrinho = 0;
+
+    const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const fmtVivo = (v) => Number(v || 0).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4
+    });
+
+    function mesAtualSistema() {
+      return new Date().toISOString().slice(0, 7);
+    }
+
+    function hojeISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function dataPadraoParaMes(ym) {
+      const atual = mesAtualSistema();
+      if (!ym || ym === atual) return hojeISO();
+      return `${ym}-01`;
+    }
+
+    function formatarDataBR(dataISO) {
+      if (!dataISO) return null;
+      const partes = String(dataISO).slice(0, 10).split('-');
+      if (partes.length !== 3) return dataISO;
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function somarMeses(ym, delta) {
+      const [ano, mes] = ym.split('-').map(Number);
+      const dt = new Date(ano, mes - 1 + delta, 1);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function somarMesesDataISO(dataISO, delta) {
+      if (!dataISO) return null;
+      const [ano, mes, dia] = dataISO.split('-').map(Number);
+      const ultimoDia = new Date(ano, mes - 1 + delta + 1, 0).getDate();
+      const diaSeguro = Math.min(dia, ultimoDia);
+      const dt = new Date(ano, mes - 1 + delta, diaSeguro);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function avancarParcela(parcelaInfo) {
+      if (!parcelaInfo) return null;
+      const match = parcelaInfo.trim().match(/^(\d+)\s+de\s+(\d+)$/i);
+      if (!match) return parcelaInfo;
+      const atual = parseInt(match[1], 10);
+      const total = parseInt(match[2], 10);
+      if (atual >= total) return null;
+      const prox = String(atual + 1).padStart(match[1].length, '0');
+      return `${prox} de ${match[2]}`;
+    }
+
+    function getTaxaCdiAnual() {
+      const el = document.getElementById('taxa-cdi-anual');
+      const salvo = localStorage.getItem('taxa_cdi_anual');
+      if (el && !el.dataset.inicializado && salvo) {
+        el.value = salvo;
+        el.dataset.inicializado = '1';
+      }
+      const val = parseFloat(el ? el.value : (salvo || '10.65'));
+      return isNaN(val) ? 10.65 : Math.max(0, val);
+    }
+
+    function salvarTaxaCdi() {
+      const el = document.getElementById('taxa-cdi-anual');
+      if (!el) return;
+      const val = parseFloat(el.value);
+      if (!isNaN(val) && val >= 0) {
+        localStorage.setItem('taxa_cdi_anual', String(val));
+      }
+      puloSegundoCofrinho = 0;
+      atualizarValoresCofrinhoVivo();
+    }
+
+    function diasUteisEntre(dataInicioISO, dataFim = new Date()) {
+      if (!dataInicioISO) return 0;
+      const [ano, mes, dia] = dataInicioISO.split('-').map(Number);
+      const inicio = new Date(ano, mes - 1, dia, 0, 0, 0);
+      if (inicio >= dataFim) return 0;
+
+      let diasUteis = 0;
+      const cursor = new Date(inicio);
+      const fimDia = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate(), 0, 0, 0);
+
+      while (cursor < fimDia) {
+        const diaSemana = cursor.getDay();
+        if (diaSemana !== 0 && diaSemana !== 6) {
+          diasUteis += 1;
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      const hojeDiaSemana = dataFim.getDay();
+      if (hojeDiaSemana !== 0 && hojeDiaSemana !== 6) {
+        const inicioHoje = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate(), 0, 0, 0);
+        const fracaoDia = Math.max(0, Math.min(1, (dataFim - inicioHoje) / 86400000));
+        diasUteis += fracaoDia;
+      }
+
+      return diasUteis;
+    }
+
+    function calcularItemCofrinho(item, segundosExtras = 0) {
+      const cdiAnual = getTaxaCdiAnual() / 100;
+      const pctCdi = (Number(item.percentual_cdi) || 100) / 100;
+      const taxaEfetivaAno = cdiAnual * pctCdi;
+      const principal = Number(item.valor_inicial) || 0;
+      const diasUteis = diasUteisEntre(item.data_inicio, new Date());
+
+      const saldoBase = principal * Math.pow(1 + taxaEfetivaAno, diasUteis / 252);
+      const ganhoPorSegundo = (saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1)) / 86400;
+      const saldoAtual = saldoBase + (ganhoPorSegundo * segundosExtras);
+      const rendimento = saldoAtual - principal;
+      const ganhoDiarioEstimado = saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1);
+
+      return {
+        principal,
+        saldoAtual,
+        rendimento,
+        ganhoDiarioEstimado,
+        pctCdi: Number(item.percentual_cdi) || 100
+      };
+    }
+
+    function atualizarValoresCofrinhoVivo() {
+      let totalPrincipal = 0;
+      let totalSaldo = 0;
+      let totalGanhoDia = 0;
+      let somaPct = 0;
+
+      movimentosCofrinho.forEach((item) => {
+        const calc = calcularItemCofrinho(item, puloSegundoCofrinho);
+        totalPrincipal += calc.principal;
+        totalSaldo += calc.saldoAtual;
+        totalGanhoDia += calc.ganhoDiarioEstimado;
+        somaPct += calc.pctCdi;
+
+        const elSaldoItem = document.getElementById(`cofre-item-saldo-${item.id}`);
+        const elRendItem = document.getElementById(`cofre-item-rend-${item.id}`);
+        if (elSaldoItem) elSaldoItem.innerText = fmtVivo(calc.saldoAtual);
+        if (elRendItem) {
+          elRendItem.innerText = `${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}`;
+        }
+      });
+
+      const totalRendimento = totalSaldo - totalPrincipal;
+      const mediaPct = movimentosCofrinho.length ? (somaPct / movimentosCofrinho.length).toFixed(0) : 100;
+
+      const elVivo = document.getElementById('cofre-saldo-vivo');
+      const elPrincipal = document.getElementById('cofre-principal');
+      const elRend = document.getElementById('cofre-rendimento');
+      const elRitmo = document.getElementById('cofre-ritmo-dia');
+      const elMedia = document.getElementById('cofre-media-pct');
+      const elResumo = document.getElementById('resumo-cofrinho');
+
+      if (elVivo) elVivo.innerText = fmtVivo(totalSaldo);
+      if (elPrincipal) elPrincipal.innerText = fmt(totalPrincipal);
+      if (elRend) elRend.innerText = `${totalRendimento >= 0 ? '+' : ''}${fmtVivo(totalRendimento)}`;
+      if (elRitmo) elRitmo.innerText = `Ritmo: +${fmtVivo(totalGanhoDia)}/dia útil`;
+      if (elMedia) elMedia.innerText = `Média: ${mediaPct}% do CDI (${getTaxaCdiAnual().toFixed(2)}% a.a.)`;
+      if (elResumo) elResumo.innerText = fmtVivo(totalSaldo);
+    }
+
+    setInterval(() => {
+      if (!movimentosCofrinho.length) return;
+      puloSegundoCofrinho += 1;
+      atualizarValoresCofrinhoVivo();
+    }, 1000);
+
+    function atualizarIndicadorPeriodo(ym) {
+      const badge = document.getElementById('badge-periodo');
+      const atual = mesAtualSistema();
+      if (!badge || !ym) return;
+
+      if (ym > atual) {
+        badge.innerText = `Lançamento Futuro (${ym})`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300';
+      } else if (ym < atual) {
+        badge.innerText = `Período Anterior (${ym})`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      } else {
+        badge.innerText = `Mês Atual (${ym})`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300';
+      }
+    }
+
+    function irParaMes(ym) {
+      editandoItem = null;
+      document.getElementById('mes-filtro').value = ym;
+      const entData = document.getElementById('ent-data');
+      if (entData) entData.value = dataPadraoParaMes(ym);
+      carregarDados();
+    }
+
+    function ajustarMes(delta) {
+      const atual = document.getElementById('mes-filtro').value || mesAtualSistema();
+      irParaMes(somarMeses(atual, delta));
+    }
+
+    function aplicarTema(tema) {
+      const html = document.documentElement;
+      const isDark = tema === 'dark';
+      html.classList.toggle('dark', isDark);
+
+      document.querySelectorAll('.btn-tema-sync').forEach((btn) => {
+        if (btn.closest('#app-screen')) {
+          btn.innerText = isDark ? '☀️ Tema Claro' : '🌙 Tema Escuro';
+        } else {
+          btn.innerText = isDark ? '☀️ Claro' : '🌙 Escuro';
+        }
+      });
+
+      localStorage.setItem('tema_dashboard', tema);
+      if (chartInstance) {
+        atualizarGrafico(...ultimosDadosGrafico);
+      }
+    }
+
+    function alternarTema() {
+      const atualEscuro = document.documentElement.classList.contains('dark');
+      aplicarTema(atualEscuro ? 'light' : 'dark');
+    }
+
+    aplicarTema(localStorage.getItem('tema_dashboard') || 'light');
+
+    function navegarTela(tela) {
+      telaAtual = tela;
+      const telas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho'];
+      telas.forEach((t) => {
+        const sec = document.getElementById(`tela-${t}`);
+        const btn = document.getElementById(`nav-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tela);
+        if (btn) {
+          const ativa = t === tela;
+          btn.className = ativa
+            ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors'
+            : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors';
+        }
+      });
+      if (tela === 'visao') {
+        atualizarGrafico(...ultimosDadosGrafico);
+      }
+      if (tela === 'ganhos') {
+        const entData = document.getElementById('ent-data');
+        if (entData && !entData.value) {
+          entData.value = dataPadraoParaMes(document.getElementById('mes-filtro').value);
+        }
+      }
+      if (tela === 'cofrinho') {
+        const dataInput = document.getElementById('cofre-data');
+        if (dataInput && !dataInput.value) dataInput.value = hojeISO();
+        getTaxaCdiAnual();
+        atualizarValoresCofrinhoVivo();
+      }
+    }
+
+    function mostrarTelaResetSenha() {
+      emRecuperacaoSenha = true;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('reset-password-screen').classList.remove('hidden');
+      document.getElementById('reset-error').innerText = '';
+      document.getElementById('reset-info').innerText = '';
+    }
+
+    function voltarParaLogin() {
+      emRecuperacaoSenha = false;
+      document.getElementById('reset-password-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      setModoAuth('login');
+    }
+
+    function setModoAuth(novoModo) {
+      modoAuth = novoModo;
+      document.getElementById('login-error').innerText = '';
+      document.getElementById('login-info').innerText = '';
+
+      const passInput = document.getElementById('password');
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const titulo = document.getElementById('auth-titulo');
+
+      const tabs = {
+        login: document.getElementById('tab-login'),
+        signup: document.getElementById('tab-signup'),
+        forgot: document.getElementById('tab-forgot')
+      };
+
+      Object.entries(tabs).forEach(([key, el]) => {
+        const ativo = key === novoModo;
+        el.classList.toggle('bg-white', ativo);
+        el.classList.toggle('dark:bg-slate-900', ativo);
+        el.classList.toggle('text-slate-800', ativo);
+        el.classList.toggle('dark:text-white', ativo);
+        el.classList.toggle('shadow-sm', ativo);
+        el.classList.toggle('text-slate-600', !ativo);
+        el.classList.toggle('dark:text-slate-300', !ativo);
+      });
+
+      if (novoModo === 'login') {
+        titulo.innerText = 'Controle Financeiro';
+        passInput.classList.remove('hidden');
+        submitBtn.innerText = 'Entrar';
+      } else if (novoModo === 'signup') {
+        titulo.innerText = 'Criar Conta';
+        passInput.classList.remove('hidden');
+        submitBtn.innerText = 'Cadastrar';
+      } else {
+        titulo.innerText = 'Recuperar Senha';
+        passInput.classList.add('hidden');
+        submitBtn.innerText = 'Enviar link de recuperação';
+      }
+    }
+
+    async function submitAuth() {
+      document.getElementById('login-error').innerText = '';
+      document.getElementById('login-info').innerText = '';
+
+      if (modoAuth === 'login') {
+        await login();
+      } else if (modoAuth === 'signup') {
+        await criarConta();
+      } else {
+        await recuperarSenha();
+      }
+    }
+
+    document.getElementById('mes-filtro').value = mesAtualSistema();
+    if (document.getElementById('ent-data')) {
+      document.getElementById('ent-data').value = hojeISO();
+    }
+    if (document.getElementById('cofre-data')) {
+      document.getElementById('cofre-data').value = hojeISO();
+    }
+
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        mostrarTelaResetSenha();
+        return;
+      }
+      if (session && !emRecuperacaoSenha) {
+        mostrarApp();
+      }
+    });
+
+    sb.auth.getSession().then(({ data: { session } }) => {
+      const hash = window.location.hash || '';
+      if (hash.includes('type=recovery')) {
+        mostrarTelaResetSenha();
+        return;
+      }
+      if (session) {
+        mostrarApp();
+      }
+    });
+
+    async function login() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        document.getElementById('login-error').innerText = 'E-mail ou senha inválidos.';
+      } else {
+        mostrarApp();
+      }
+    }
+
+    async function criarConta() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        document.getElementById('login-error').innerText = 'Preencha e-mail e senha.';
+        return;
+      }
+
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin + window.location.pathname
+        }
+      });
+
+      if (error) {
+        document.getElementById('login-error').innerText = error.message || 'Não foi possível criar a conta.';
+        return;
+      }
+
+      if (data.session) {
+        mostrarApp();
+      } else {
+        document.getElementById('login-info').innerText = 'Conta criada! Verifique seu e-mail para confirmar o cadastro antes de entrar.';
+      }
+    }
+
+    async function recuperarSenha() {
+      const email = document.getElementById('email').value.trim();
+
+      if (!email) {
+        document.getElementById('login-error').innerText = 'Digite seu e-mail para enviar o link.';
+        return;
+      }
+
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+
+      if (error) {
+        document.getElementById('login-error').innerText = error.message || 'Erro ao enviar o e-mail de recuperação.';
+        return;
+      }
+
+      document.getElementById('login-info').innerText = 'Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha.';
+    }
+
+    async function salvarNovaSenha() {
+      const novaSenha = document.getElementById('new-password').value;
+      const confirmaSenha = document.getElementById('confirm-password').value;
+      document.getElementById('reset-error').innerText = '';
+      document.getElementById('reset-info').innerText = '';
+
+      if (!novaSenha || novaSenha.length < 6) {
+        document.getElementById('reset-error').innerText = 'A nova senha deve ter pelo menos 6 caracteres.';
+        return;
+      }
+
+      if (novaSenha !== confirmaSenha) {
+        document.getElementById('reset-error').innerText = 'As senhas não coincidem.';
+        return;
+      }
+
+      const { error } = await sb.auth.updateUser({ password: novaSenha });
+
+      if (error) {
+        document.getElementById('reset-error').innerText = error.message || 'Não foi possível atualizar a senha.';
+        return;
+      }
+
+      emRecuperacaoSenha = false;
+      document.getElementById('new-password').value = '';
+      document.getElementById('confirm-password').value = '';
+      document.getElementById('reset-info').innerText = 'Senha atualizada com sucesso! A abrir o painel...';
+
+      setTimeout(() => {
+        window.history.replaceState(null, '', window.location.pathname);
+        mostrarApp();
+      }, 900);
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    function mostrarApp() {
+      emRecuperacaoSenha = false;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('reset-password-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      getTaxaCdiAnual();
+      navegarTela(telaAtual);
+      carregarDados();
+    }
+
+    function iniciarEdicao(tabela, id) {
+      editandoItem = { tabela, id };
+      renderizarListas();
+      const input = document.getElementById(`edit-val-${tabela}-${id}`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelarEdicao() {
+      editandoItem = null;
+      renderizarListas();
+    }
+
+    async function salvarEdicao(tabela, id) {
+      const valInput = document.getElementById(`edit-val-${tabela}-${id}`);
+      const descInput = document.getElementById(`edit-desc-${tabela}-${id}`);
+      if (!valInput || !descInput) return;
+
+      const novaDescricao = descInput.value.trim();
+      const novoValor = parseFloat(String(valInput.value).replace(',', '.'));
+
+      if (!novaDescricao) {
+        alert('A descrição não pode ficar vazia.');
+        return;
+      }
+      if (isNaN(novoValor)) {
+        alert('Digite um valor numérico válido.');
+        return;
+      }
+
+      const payload = {
+        descricao: novaDescricao,
+        valor: novoValor
+      };
+
+      if (tabela === 'entradas') {
+        const dataInput = document.getElementById(`edit-data-${tabela}-${id}`);
+        payload.data_recebimento = dataInput && dataInput.value ? dataInput.value : null;
+      }
+
+      if (tabela === 'despesas') {
+        const parcInput = document.getElementById(`edit-parc-${tabela}-${id}`);
+        const vencInput = document.getElementById(`edit-venc-${tabela}-${id}`);
+        payload.parcela_info = parcInput ? parcInput.value.trim() || null : null;
+        payload.data_vencimento = vencInput && vencInput.value ? vencInput.value : null;
+      }
+
+      let { error } = await sb.from(tabela).update(payload).eq('id', id);
+
+      if (error && tabela === 'entradas' && String(error.message || '').includes('data_recebimento')) {
+        const resFallback = await sb.from(tabela).update({
+          descricao: novaDescricao,
+          valor: novoValor
+        }).eq('id', id);
+        error = resFallback.error;
+      }
+
+      if (error) {
+        alert('Não foi possível salvar as alterações: ' + error.message);
+        return;
+      }
+
+      editandoItem = null;
+      await carregarDados();
+    }
+
+    function renderizarCofrinho() {
+      const listaEl = document.getElementById('lista-cofrinho');
+      if (!listaEl) return;
+
+      listaEl.innerHTML = movimentosCofrinho.length
+        ? movimentosCofrinho.map((item) => {
+            const calc = calcularItemCofrinho(item, puloSegundoCofrinho);
+            const dataFmt = formatarDataBR(item.data_inicio) || '-';
+            return `
+              <li class="py-3 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <p class="font-semibold text-slate-800 dark:text-white">${item.descricao}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Inicial: ${fmt(item.valor_inicial)} • <strong>${calc.pctCdi}% do CDI</strong> • Desde ${dataFmt}
+                  </p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="text-right tabular-nums">
+                    <p id="cofre-item-saldo-${item.id}" class="font-bold text-teal-600 dark:text-teal-400">${fmtVivo(calc.saldoAtual)}</p>
+                    <p id="cofre-item-rend-${item.id}" class="text-[11px] text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}</p>
+                  </div>
+                  <button type="button" onclick="deletar('cofrinho_movimentos', ${item.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<li class="py-4 text-center text-slate-400">Nenhum valor guardado no cofrinho ainda. Faça seu primeiro depósito ao lado.</li>`;
+
+      atualizarValoresCofrinhoVivo();
+    }
+
+    function renderizarListas() {
+      document.getElementById('lista-entradas').innerHTML = entradasAtuais.length
+        ? entradasAtuais.map(e => {
+            const emEdicao = editandoItem && editandoItem.tabela === 'entradas' && editandoItem.id === e.id;
+            const dataFmt = formatarDataBR(e.data_recebimento);
+            if (emEdicao) {
+              return `
+                <li class="py-2.5 flex flex-wrap justify-between items-center gap-2">
+                  <input
+                    id="edit-desc-entradas-${e.id}"
+                    type="text"
+                    value="${String(e.descricao).replace(/"/g, '"')}"
+                    onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
+                    class="flex-1 min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                  />
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <input
+                      id="edit-data-entradas-${e.id}"
+                      type="date"
+                      value="${e.data_recebimento ? String(e.data_recebimento).slice(0, 10) : ''}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                    />
+                    <input
+                      id="edit-val-entradas-${e.id}"
+                      type="number"
+                      step="0.01"
+                      value="${Number(e.valor)}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="w-28 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs text-right"
+                    />
+                    <button type="button" onclick="salvarEdicao('entradas', ${e.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-xs font-medium">Salvar</button>
+                    <button type="button" onclick="cancelarEdicao()" class="text-xs text-slate-400 hover:text-slate-600 px-1">Cancelar</button>
+                  </div>
+                </li>
+              `;
+            }
+            return `
+              <li class="py-2.5 flex justify-between items-center gap-2">
+                <div>
+                  <span class="font-medium">${e.descricao}</span>
+                  ${dataFmt ? `<span class="ml-2 text-xs text-slate-500 dark:text-slate-400">• Recebido em ${dataFmt}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="font-semibold text-emerald-600 dark:text-emerald-400">${fmt(e.valor)}</span>
+                  <button type="button" onclick="iniciarEdicao('entradas', ${e.id})" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Editar</button>
+                  <button type="button" onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<li class="py-4 text-center text-slate-400">Nenhum ganho lançado neste mês.</li>`;
+
+      document.getElementById('lista-despesas').innerHTML = despesasAtuais.length
+        ? despesasAtuais.map(d => {
+            const emEdicao = editandoItem && editandoItem.tabela === 'despesas' && editandoItem.id === d.id;
+            if (emEdicao) {
+              return `
+                <tr class="bg-blue-50/40 dark:bg-slate-800/60">
+                  <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
+                  <td class="p-2">
+                    <input
+                      id="edit-desc-despesas-${d.id}"
+                      type="text"
+                      value="${String(d.descricao).replace(/"/g, '"')}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="w-full min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                    />
+                  </td>
+                  <td class="p-2">
+                    <input
+                      id="edit-parc-despesas-${d.id}"
+                      type="text"
+                      placeholder="ex: 04 de 10"
+                      value="${String(d.parcela_info || '').replace(/"/g, '"')}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                    />
+                  </td>
+                  <td class="p-2">
+                    <input
+                      id="edit-venc-despesas-${d.id}"
+                      type="date"
+                      value="${d.data_vencimento || ''}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                    />
+                  </td>
+                  <td class="p-2 text-right">
+                    <input
+                      id="edit-val-despesas-${d.id}"
+                      type="number"
+                      step="0.01"
+                      value="${Number(d.valor)}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="w-28 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs text-right"
+                    />
+                  </td>
+                  <td class="p-2 text-right whitespace-nowrap">
+                    <button type="button" onclick="salvarEdicao('despesas', ${d.id})" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-medium mr-1">Salvar</button>
+                    <button type="button" onclick="cancelarEdicao()" class="text-xs text-slate-400 hover:text-slate-600 px-1">Cancelar</button>
+                  </td>
+                </tr>
+              `;
+            }
+            return `
+              <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 dark:text-slate-500' : ''}">
+                <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
+                <td class="p-2 font-medium ${d.pago ? 'line-through' : ''}">${d.descricao}</td>
+                <td class="p-2 text-xs ${d.pago ? 'line-through' : ''}">${d.parcela_info || '-'}</td>
+                <td class="p-2 text-xs ${d.pago ? 'line-through' : ''}">${formatarDataBR(d.data_vencimento) || '-'}</td>
+                <td class="p-2 text-right font-semibold ${d.pago ? 'line-through' : ''}">${fmt(d.valor)}</td>
+                <td class="p-2 text-right whitespace-nowrap">
+                  <button type="button" onclick="iniciarEdicao('despesas', ${d.id})" class="text-xs text-blue-600 dark:text-blue-400 hover:underline mr-2">Editar</button>
+                  <button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhuma despesa lançada neste mês.</td></tr>`;
+    }
+
+    async function carregarDados() {
+      const mes = document.getElementById('mes-filtro').value;
+      atualizarIndicadorPeriodo(mes);
+
+      let resEntradas = await sb
+        .from('entradas')
+        .select('*')
+        .eq('mes_referencia', mes)
+        .order('data_recebimento', { ascending: true, nullsFirst: false })
+        .order('id', { ascending: true });
+
+      if (resEntradas.error) {
+        resEntradas = await sb
+          .from('entradas')
+          .select('*')
+          .eq('mes_referencia', mes)
+          .order('id', { ascending: true });
+      }
+
+      const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
+
+      entradasAtuais = resEntradas.data || [];
+      despesasAtuais = despesas || [];
+
+      let ajustes = [];
+      const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
+      if (!resCart.error && Array.isArray(resCart.data)) {
+        ajustes = resCart.data;
+        document.getElementById('cart-msg').innerText = '';
+      } else {
+        document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
+      }
+
+      const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
+      if (!resCofre.error && Array.isArray(resCofre.data)) {
+        movimentosCofrinho = resCofre.data;
+        puloSegundoCofrinho = 0;
+        if (document.getElementById('cofre-msg')) document.getElementById('cofre-msg').innerText = '';
+      } else if (document.getElementById('cofre-msg')) {
+        document.getElementById('cofre-msg').innerText = 'Crie a tabela cofrinho_movimentos no SQL Editor do Supabase para salvar seus depósitos.';
+      }
+
+      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
+      const faltaPagar = totalDespesas - totalPago;
+      const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
+      const totalAjustesCarteira = ajustes.reduce((s, i) => s + Number(i.valor), 0);
+
+      const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
+      const disponivelAposPendencias = valorRealCarteira - faltaPagar;
+
+      document.getElementById('card-ganhos').innerText = fmt(totalGanhos);
+      document.getElementById('card-despesas').innerText = fmt(totalDespesas);
+      document.getElementById('card-pendente').innerText = fmt(faltaPagar);
+      document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
+      document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
+      document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
+
+      document.getElementById('resumo-pago').innerText = fmt(totalPago);
+      document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
+
+      renderizarListas();
+      renderizarCofrinho();
+
+      document.getElementById('lista-carteira').innerHTML = ajustes.length
+        ? ajustes.map(a => {
+            const valNum = Number(a.valor);
+            const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            return `
+              <li class="py-2.5 flex justify-between items-center">
+                <span>${a.descricao}</span>
+                <div class="flex items-center gap-3">
+                  <span class="font-semibold ${cor}">${fmt(valNum)}</span>
+                  <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<li class="py-4 text-center text-slate-400">Sem ajustes manuais neste mês. O saldo real reflete Ganhos menos Contas Pagas.</li>`;
+
+      atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
+    }
+
+    async function addMovimentoCofrinho() {
+      const descricao = document.getElementById('cofre-desc').value.trim();
+      const valor_inicial = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
+      const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
+      const data_inicio = document.getElementById('cofre-data').value || hojeISO();
+
+      if (!descricao || isNaN(valor_inicial) || valor_inicial <= 0) {
+        alert('Preencha a descrição e um valor inicial maior que zero.');
+        return;
+      }
+
+      const pctSeguro = isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi;
+      const { error } = await sb.from('cofrinho_movimentos').insert([{
+        descricao,
+        valor_inicial,
+        percentual_cdi: pctSeguro,
+        data_inicio
+      }]);
+
+      if (error) {
+        document.getElementById('cofre-msg').innerText = 'Erro ao salvar no cofrinho: ' + error.message;
+        return;
+      }
+
+      document.getElementById('cofre-desc').value = '';
+      document.getElementById('cofre-val').value = '';
+      document.getElementById('cofre-pct').value = '100';
+      await carregarDados();
+    }
+
+    async function copiarGanhosProximoMes() {
+      const mesAtual = document.getElementById('mes-filtro').value;
+      const proxMes = somarMeses(mesAtual, 1);
+      if (!entradasAtuais.length) {
+        alert('Não há ganhos neste mês para copiar.');
+        return;
+      }
+      if (!confirm(`Copiar ${entradasAtuais.length} ganho(s) de ${mesAtual} para ${proxMes}?`)) return;
+
+      const novosComData = entradasAtuais.map(e => ({
+        mes_referencia: proxMes,
+        descricao: e.descricao,
+        valor: Number(e.valor),
+        data_recebimento: somarMesesDataISO(e.data_recebimento, 1)
+      }));
+
+      let { error } = await sb.from('entradas').insert(novosComData);
+
+      if (error && String(error.message || '').includes('data_recebimento')) {
+        const novosSemData = entradasAtuais.map(e => ({
+          mes_referencia: proxMes,
+          descricao: e.descricao,
+          valor: Number(e.valor)
+        }));
+        const resFallback = await sb.from('entradas').insert(novosSemData);
+        error = resFallback.error;
+      }
+
+      if (error) {
+        alert('Erro ao copiar ganhos para o próximo mês: ' + error.message);
+        return;
+      }
+      irParaMes(proxMes);
+    }
+
+    async function copiarDespesasProximoMes() {
+      const mesAtual = document.getElementById('mes-filtro').value;
+      const proxMes = somarMeses(mesAtual, 1);
+      if (!despesasAtuais.length) {
+        alert('Não há contas neste mês para copiar.');
+        return;
+      }
+      if (!confirm(`Copiar contas/parcelas de ${mesAtual} para ${proxMes} (avançando parcelas e vencimentos)?`)) return;
+
+      const novos = [];
+      for (const d of despesasAtuais) {
+        let proxParcela = d.parcela_info;
+        if (d.parcela_info && /^\d+\s+de\s+\d+$/i.test(d.parcela_info.trim())) {
+          proxParcela = avancarParcela(d.parcela_info);
+          if (!proxParcela) continue;
+        }
+        novos.push({
+          mes_referencia: proxMes,
+          descricao: d.descricao,
+          categoria: d.categoria || null,
+          valor: Number(d.valor),
+          parcela_info: proxParcela,
+          data_vencimento: somarMesesDataISO(d.data_vencimento, 1),
+          pago: false,
+          data_pagamento: null
+        });
+      }
+
+      if (!novos.length) {
+        alert('Nenhuma conta/parcela restante para avançar no próximo mês.');
+        return;
+      }
+
+      const { error } = await sb.from('despesas').insert(novos);
+      if (error) {
+        alert('Erro ao copiar contas para o próximo mês: ' + error.message);
+        return;
+      }
+      irParaMes(proxMes);
+    }
+
+    async function addEntrada() {
       const mes_referencia = document.getElementById('mes-filtro').value;
       const descricao = document.getElementById('ent-desc').value.trim();
       const valor = parseFloat(String(document.getElementById('ent-val').value).replace(',', '.'));
       const data_recebimento = document.getElementById('ent-data').value || null;
+      const msgEl = document.getElementById('ent-msg');
 
       if (!descricao || isNaN(valor)) {
         alert('Preencha a descrição e um valor válido.');
         return;
       }
 
-      const payloadComData = { mes_referencia, descricao, valor, data_recebimento };
-      let { error } = await sb.from('entradas').insert([payloadComData]);
+      if (msgEl) msgEl.innerText = '';
+
+      let { error } = await sb.from('entradas').insert([{
+        mes_referencia,
+        descricao,
+        valor,
+        data_recebimento
+      }]);
 
       if (error && String(error.message || '').includes('data_recebimento')) {
-        const resFallback = await sb.from('entradas').insert([{ mes_referencia, descricao, valor }]);
+        const resFallback = await sb.from('entradas').insert([{
+          mes_referencia,
+          descricao,
+          valor
+        }]);
         error = resFallback.error;
-        if (!error) {
-          alert('Ganho salvo! Dica: rode o ALTER TABLE da coluna data_recebimento no Supabase para salvar a data também.');
+        if (!error && msgEl) {
+          msgEl.innerText = 'Ganho salvo! Para gravar a data também, crie a coluna data_recebimento no Supabase.';
         }
       }
 
@@ -30,3 +1340,80 @@ async function addEntrada() {
       document.getElementById('ent-data').value = dataPadraoParaMes(mes_referencia);
       await carregarDados();
     }
+
+    async function addDespesa() {
+      const mes_referencia = document.getElementById('mes-filtro').value;
+      const descricao = document.getElementById('desp-desc').value.trim();
+      const valor = parseFloat(String(document.getElementById('desp-val').value).replace(',', '.'));
+      const parcela_info = document.getElementById('desp-parc').value.trim();
+      const data_vencimento = document.getElementById('desp-venc').value || null;
+      if (!descricao || isNaN(valor)) return;
+      const { error } = await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
+      if (error) {
+        alert('Erro ao salvar conta: ' + error.message);
+        return;
+      }
+      document.getElementById('desp-desc').value = '';
+      document.getElementById('desp-val').value = '';
+      document.getElementById('desp-parc').value = '';
+      await carregarDados();
+    }
+
+    async function addAjusteCarteira() {
+      const mes_referencia = document.getElementById('mes-filtro').value;
+      const descricao = document.getElementById('cart-desc').value.trim();
+      const valor = parseFloat(String(document.getElementById('cart-val').value).replace(',', '.'));
+      if (!descricao || isNaN(valor)) return;
+      const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
+      if (error) {
+        document.getElementById('cart-msg').innerText = 'Crie primeiro a tabela carteira_ajustes no SQL Editor do Supabase.';
+        return;
+      }
+      document.getElementById('cart-desc').value = '';
+      document.getElementById('cart-val').value = '';
+      await carregarDados();
+    }
+
+    async function togglePago(id, novoStatus) {
+      await sb.from('despesas').update({
+        pago: novoStatus,
+        data_pagamento: novoStatus ? new Date().toISOString().slice(0, 10) : null
+      }).eq('id', id);
+      await carregarDados();
+    }
+
+    async function deletar(tabela, id) {
+      if (!confirm('Excluir este lançamento?')) return;
+      await sb.from(tabela).delete().eq('id', id);
+      await carregarDados();
+    }
+
+    function atualizarGrafico(pago, pendente, livre) {
+      ultimosDadosGrafico = [pago, pendente, livre];
+      const canvas = document.getElementById('grafico');
+      if (!canvas || canvas.offsetParent === null) return;
+      const modoEscuro = document.documentElement.classList.contains('dark');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Já Pago', 'Falta Pagar', 'Saldo Real'],
+          datasets: [{
+            data: [pago, pendente, livre],
+            backgroundColor: ['#10b981', '#f59e0b', '#6366f1'],
+            borderColor: modoEscuro ? '#0f172a' : '#ffffff'
+          }]
+        },
+        options: {
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: modoEscuro ? '#cbd5e1' : '#334155' }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
