@@ -85,12 +85,6 @@
         <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas, carteira e cofrinho CDI</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="exportarExcel()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
-          📊 Exportar Excel
-        </button>
-        <button type="button" onclick="fazerBackupJSON()" class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
-          💾 Backup JSON
-        </button>
         <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           🌙 Tema Escuro
         </button>
@@ -124,6 +118,9 @@
       </button>
       <button id="nav-cofrinho" type="button" onclick="navegarTela('cofrinho')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
         🐷 Cofrinho (CDI)
+      </button>
+      <button id="nav-backup" type="button" onclick="navegarTela('backup')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        💾 Backup & Exportar
       </button>
     </div>
 
@@ -402,6 +399,76 @@
         </div>
       </div>
     </section>
+
+    <!-- TELA 6: BACKUP & EXPORTAR -->
+    <section id="tela-backup" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold dark:text-white">Backup, Restauração e Exportação</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Exporte planilhas para Excel ou faça cópia de segurança e restauração em JSON</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Exportar Excel -->
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-lg text-emerald-700 dark:text-emerald-400 mb-1">📊 Exportar Planilha (Excel)</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Gera um arquivo <code>.xls</code> com o resumo, ganhos, contas/cartões, ajustes da carteira e aportes do cofrinho do mês selecionado.
+            </p>
+          </div>
+          <button type="button" onclick="exportarExcel()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Baixar Planilha Excel (.xls)
+          </button>
+        </div>
+
+        <!-- Gerar Backup JSON -->
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-lg text-blue-700 dark:text-blue-400 mb-1">💾 Fazer Backup Completo (.json)</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Salva todas as suas entradas, despesas, ajustes de carteira, movimentações do cofrinho e taxa do CDI em um arquivo JSON.
+            </p>
+          </div>
+          <button type="button" onclick="fazerBackupJSON()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Baixar Arquivo de Backup (.json)
+          </button>
+        </div>
+      </div>
+
+      <!-- Restaurar Backup JSON -->
+      <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm space-y-4">
+        <div>
+          <h3 class="font-bold text-lg text-amber-600 dark:text-amber-400 mb-1">♻️ Restaurar Backup (.json)</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Selecione um arquivo <code>.json</code> gerado anteriormente para reimportar seus lançamentos para o Supabase.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <input
+            id="arquivo-backup"
+            type="file"
+            accept=".json,application/json"
+            class="block text-sm text-slate-600 dark:text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-200 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
+          />
+
+          <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="substituir-backup" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
+            <span>Apagar lançamentos atuais antes de restaurar (substituição completa)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="restaurarBackupJSON()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Restaurar Backup
+          </button>
+          <p id="backup-status" class="text-sm font-medium text-slate-600 dark:text-slate-300"></p>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -600,6 +667,7 @@
       const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
 
       const payloadBackup = {
+        versao: 1,
         gerado_em: new Date().toISOString(),
         mes_selecionado: mes,
         taxa_cdi_anual: window.CofrinhoCDI.getTaxaAnual(),
@@ -614,6 +682,124 @@
         `backup-financeiro-${hojeISO()}.json`,
         'application/json;charset=utf-8;'
       );
+    }
+
+    async function restaurarBackupJSON() {
+      const inputFile = document.getElementById('arquivo-backup');
+      const substituir = document.getElementById('substituir-backup').checked;
+      const statusEl = document.getElementById('backup-status');
+      statusEl.className = 'text-sm font-medium text-slate-600 dark:text-slate-300';
+      statusEl.innerText = '';
+
+      if (!inputFile || !inputFile.files || !inputFile.files.length) {
+        statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+        statusEl.innerText = 'Selecione um arquivo de backup (.json) primeiro.';
+        return;
+      }
+
+      try {
+        const texto = await inputFile.files[0].text();
+        const dados = JSON.parse(texto);
+
+        if (!dados || typeof dados !== 'object') {
+          throw new Error('Arquivo JSON inválido.');
+        }
+
+        const msgConfirm = substituir
+          ? 'Isso irá APAGAR seus lançamentos atuais antes de restaurar os dados do backup. Deseja continuar?'
+          : 'Deseja importar os lançamentos deste backup para sua conta?';
+        if (!confirm(msgConfirm)) return;
+
+        statusEl.innerText = 'Restaurando dados...';
+
+        const { data: { user } } = await sb.auth.getUser();
+        const uid = user ? user.id : undefined;
+
+        if (substituir) {
+          await sb.from('entradas').delete().neq('id', 0);
+          await sb.from('despesas').delete().neq('id', 0);
+          await sb.from('carteira_ajustes').delete().neq('id', 0);
+          await sb.from('cofrinho_movimentos').delete().neq('id', 0);
+        }
+
+        if (Array.isArray(dados.entradas) && dados.entradas.length) {
+          const rowsEnt = dados.entradas.map(e => {
+            const r = {
+              mes_referencia: e.mes_referencia,
+              descricao: e.descricao,
+              valor: Number(e.valor) || 0
+            };
+            if (e.data_recebimento) r.data_recebimento = e.data_recebimento;
+            if (uid) r.user_id = uid;
+            return r;
+          });
+          const { error } = await sb.from('entradas').insert(rowsEnt);
+          if (error) throw error;
+        }
+
+        if (Array.isArray(dados.despesas) && dados.despesas.length) {
+          const rowsDesp = dados.despesas.map(d => {
+            const r = {
+              mes_referencia: d.mes_referencia,
+              descricao: d.descricao,
+              categoria: d.categoria || null,
+              valor: Number(d.valor) || 0,
+              parcela_info: d.parcela_info || null,
+              data_vencimento: d.data_vencimento || null,
+              pago: Boolean(d.pago),
+              data_pagamento: d.data_pagamento || null
+            };
+            if (uid) r.user_id = uid;
+            return r;
+          });
+          const { error } = await sb.from('despesas').insert(rowsDesp);
+          if (error) throw error;
+        }
+
+        if (Array.isArray(dados.carteira_ajustes) && dados.carteira_ajustes.length) {
+          const rowsCart = dados.carteira_ajustes.map(a => {
+            const r = {
+              mes_referencia: a.mes_referencia,
+              descricao: a.descricao,
+              valor: Number(a.valor) || 0
+            };
+            if (uid) r.user_id = uid;
+            return r;
+          });
+          await sb.from('carteira_ajustes').insert(rowsCart);
+        }
+
+        if (Array.isArray(dados.cofrinho_movimentos) && dados.cofrinho_movimentos.length) {
+          const rowsCofre = dados.cofrinho_movimentos.map(c => {
+            const r = {
+              descricao: c.descricao,
+              valor_inicial: Number(c.valor_inicial) || 0,
+              percentual_cdi: Number(c.percentual_cdi) || 100,
+              data_inicio: c.data_inicio || hojeISO()
+            };
+            if (uid) r.user_id = uid;
+            return r;
+          });
+          await sb.from('cofrinho_movimentos').insert(rowsCofre);
+        }
+
+        if (typeof dados.taxa_cdi_anual !== 'undefined') {
+          localStorage.setItem('taxa_cdi_anual', String(dados.taxa_cdi_anual));
+          const elTaxa = document.getElementById('taxa-cdi-anual');
+          if (elTaxa) {
+            elTaxa.value = String(dados.taxa_cdi_anual);
+            elTaxa.dataset.inicializado = '1';
+          }
+        }
+
+        inputFile.value = '';
+        statusEl.className = 'text-sm font-medium text-emerald-600 dark:text-emerald-400';
+        statusEl.innerText = 'Backup restaurado com sucesso!';
+        await carregarDados();
+      } catch (err) {
+        statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
+        statusEl.innerText = 'Falha ao restaurar backup: ' + (err.message || 'arquivo inválido');
+      }
     }
 
     function salvarTaxaCdi() {
@@ -696,7 +882,7 @@
 
     function navegarTela(tela) {
       telaAtual = tela;
-      const telas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho'];
+      const telas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho', 'backup'];
       telas.forEach((t) => {
         const sec = document.getElementById(`tela-${t}`);
         const btn = document.getElementById(`nav-${t}`);
