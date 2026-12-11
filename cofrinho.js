@@ -1,6 +1,4 @@
 window.CofrinhoCDI = (() => {
-  const TAXA_PADRAO_ANUAL = 100;
-
   const fmt = (v) =>
     Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -22,43 +20,34 @@ window.CofrinhoCDI = (() => {
   function getTaxaAnual() {
     const el = document.getElementById('taxa-cdi-anual');
     const salvo = localStorage.getItem('taxa_cdi_anual');
-
-    if (el && !el.dataset.inicializado) {
-      if (salvo !== null && salvo !== '' && Number(salvo) !== 10.65) {
-        el.value = salvo;
-      } else {
-        el.value = String(TAXA_PADRAO_ANUAL);
-        localStorage.setItem('taxa_cdi_anual', String(TAXA_PADRAO_ANUAL));
-      }
+    if (el && !el.dataset.inicializado && salvo) {
+      el.value = salvo;
       el.dataset.inicializado = '1';
     }
-
-    const val = parseFloat(el ? el.value : salvo || String(TAXA_PADRAO_ANUAL));
-    return isNaN(val) ? TAXA_PADRAO_ANUAL : Math.max(0, val);
+    const val = parseFloat(el ? el.value : salvo || '10.65');
+    return isNaN(val) ? 10.65 : Math.max(0, val);
   }
 
   function salvarTaxaAnual() {
     const el = document.getElementById('taxa-cdi-anual');
     if (!el) return;
-    const val = parseFloat(String(el.value).replace(',', '.'));
+    const val = parseFloat(el.value);
     if (!isNaN(val) && val >= 0) {
       localStorage.setItem('taxa_cdi_anual', String(val));
     }
   }
 
-  function diasUteisDecorridos(dataInicioISO, agora = new Date()) {
+  function diasUteisEntre(dataInicioISO, dataFim = new Date()) {
     if (!dataInicioISO) return 0;
     const [ano, mes, dia] = String(dataInicioISO).slice(0, 10).split('-').map(Number);
-    if (!ano || !mes || !dia) return 0;
-
-    const inicio = new Date(ano, mes - 1, dia, 0, 0, 0, 0);
-    if (inicio >= agora) return 0;
+    const inicio = new Date(ano, mes - 1, dia, 0, 0, 0);
+    if (inicio >= dataFim) return 0;
 
     let diasUteis = 0;
     const cursor = new Date(inicio);
-    const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 0, 0, 0, 0);
+    const fimDia = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate(), 0, 0, 0);
 
-    while (cursor < inicioHoje) {
+    while (cursor < fimDia) {
       const diaSemana = cursor.getDay();
       if (diaSemana !== 0 && diaSemana !== 6) {
         diasUteis += 1;
@@ -66,27 +55,28 @@ window.CofrinhoCDI = (() => {
       cursor.setDate(cursor.getDate() + 1);
     }
 
-    const hojeDiaSemana = agora.getDay();
+    const hojeDiaSemana = dataFim.getDay();
     if (hojeDiaSemana !== 0 && hojeDiaSemana !== 6) {
-      const fracaoDia = Math.max(0, Math.min(1, (agora - inicioHoje) / 86400000));
+      const inicioHoje = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate(), 0, 0, 0);
+      const fracaoDia = Math.max(0, Math.min(1, (dataFim - inicioHoje) / 86400000));
       diasUteis += fracaoDia;
     }
 
     return diasUteis;
   }
 
-  function calcularItem(item) {
+  function calcularItem(item, segundosExtras = 0) {
     const cdiAnual = getTaxaAnual() / 100;
     const pctCdi = (Number(item.percentual_cdi) || 100) / 100;
     const taxaEfetivaAno = cdiAnual * pctCdi;
-
     const principal = Number(item.valor_inicial) || 0;
-    const diasUteis = diasUteisDecorridos(item.data_inicio, new Date());
+    const diasUteis = diasUteisEntre(item.data_inicio, new Date());
 
-    const fatorDiario = Math.pow(1 + taxaEfetivaAno, 1 / 252);
-    const saldoAtual = principal * Math.pow(fatorDiario, diasUteis);
+    const saldoBase = principal * Math.pow(1 + taxaEfetivaAno, diasUteis / 252);
+    const ganhoPorSegundo = (saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1)) / 86400;
+    const saldoAtual = saldoBase + ganhoPorSegundo * segundosExtras;
     const rendimento = saldoAtual - principal;
-    const ganhoDiarioEstimado = saldoAtual * (fatorDiario - 1);
+    const ganhoDiarioEstimado = saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1);
 
     return {
       principal,
@@ -97,14 +87,14 @@ window.CofrinhoCDI = (() => {
     };
   }
 
-  function atualizarValoresVivo(movimentos, saldoCarteiraAtual = null) {
+  function atualizarValoresVivo(movimentos, segundosExtras = 0) {
     let totalPrincipal = 0;
     let totalSaldo = 0;
     let totalGanhoDia = 0;
     let somaPct = 0;
 
     (movimentos || []).forEach((item) => {
-      const calc = calcularItem(item);
+      const calc = calcularItem(item, segundosExtras);
       totalPrincipal += calc.principal;
       totalSaldo += calc.saldoAtual;
       totalGanhoDia += calc.ganhoDiarioEstimado;
@@ -127,7 +117,6 @@ window.CofrinhoCDI = (() => {
     const elRitmo = document.getElementById('cofre-ritmo-dia');
     const elMedia = document.getElementById('cofre-media-pct');
     const elResumo = document.getElementById('resumo-cofrinho');
-    const elPatrimonio = document.getElementById('resumo-patrimonio');
 
     if (elVivo) elVivo.innerText = fmtVivo(totalSaldo);
     if (elPrincipal) elPrincipal.innerText = fmt(totalPrincipal);
@@ -135,14 +124,9 @@ window.CofrinhoCDI = (() => {
     if (elRitmo) elRitmo.innerText = `Ritmo: +${fmtVivo(totalGanhoDia)}/dia útil`;
     if (elMedia) elMedia.innerText = `Média: ${mediaPct}% do CDI (${getTaxaAnual().toFixed(2)}% a.a.)`;
     if (elResumo) elResumo.innerText = fmtVivo(totalSaldo);
-    if (elPatrimonio && typeof saldoCarteiraAtual === 'number' && !isNaN(saldoCarteiraAtual)) {
-      elPatrimonio.innerText = fmt(saldoCarteiraAtual + totalSaldo);
-    }
-
-    return totalSaldo;
   }
 
-  function renderizarLista(movimentos, _segundosExtras, onDelete, saldoCarteiraAtual = null) {
+  function renderizarLista(movimentos, segundosExtras = 0, onDelete) {
     const listaEl = document.getElementById('lista-cofrinho');
     if (!listaEl) return;
 
@@ -150,7 +134,7 @@ window.CofrinhoCDI = (() => {
       movimentos && movimentos.length
         ? movimentos
             .map((item) => {
-              const calc = calcularItem(item);
+              const calc = calcularItem(item, segundosExtras);
               const dataFmt = formatarDataBR(item.data_inicio) || '-';
               return `
                 <li class="py-3 flex flex-wrap justify-between items-center gap-3">
@@ -179,7 +163,7 @@ window.CofrinhoCDI = (() => {
       });
     }
 
-    atualizarValoresVivo(movimentos, saldoCarteiraAtual);
+    atualizarValoresVivo(movimentos, segundosExtras);
   }
 
   return {
