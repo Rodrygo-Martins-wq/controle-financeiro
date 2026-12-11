@@ -63,7 +63,7 @@
         🐷 Cofrinho CDI
       </button>
       <button id="nav-backup" type="button" onclick="navegarTela('backup')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        💾 Backup &amp; Exportar
+        💾 Backup & Exportar
       </button>
     </div>
 
@@ -94,7 +94,7 @@
         <button type="button" onclick="navegarTela('cofrinho')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500 hover:ring-2 hover:ring-teal-500/40 transition-all">
           <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Cofrinho CDI →</p>
           <p id="resumo-cofrinho" class="text-xl font-bold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">R$ 0,0000</p>
-          <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1">Ritmo: +R$ 0,0000/dia útil</p>
+          <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1 tabular-nums">Diário: +R$ 0,0000 (+0,00%)</p>
         </button>
       </div>
 
@@ -240,7 +240,7 @@
         <div class="flex items-center gap-3">
           <label class="flex items-center gap-1.5 text-xs bg-white dark:bg-slate-900 border dark:border-slate-700 px-3 py-2 rounded-lg">
             <span>CDI (% a.a.):</span>
-            <input id="taxa-cdi-anual" type="number" step="0.01" value="10.65" onchange="salvarTaxaCdi()" class="w-20 border dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 rounded text-right font-semibold" />
+            <input id="taxa-cdi-anual" type="number" step="0.01" value="10.65" oninput="salvarTaxaCdi()" onchange="salvarTaxaCdi()" class="w-20 border dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 rounded text-right font-semibold" />
           </label>
           <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
         </div>
@@ -257,7 +257,7 @@
         </div>
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
           <span class="text-xs text-slate-500 uppercase font-semibold block">Rendimento</span>
-          <strong id="cofre-rendimento" class="text-2xl text-emerald-600 dark:text-emerald-400 tabular-nums mt-1 block">+R$ 0,0000</strong>
+          <strong id="cofre-rendimento" class="text-xl text-emerald-600 dark:text-emerald-400 tabular-nums mt-1 block">+R$ 0,0000 (+0,00%)</strong>
           <span id="cofre-media-pct" class="text-[11px] text-slate-400 block mt-1"></span>
         </div>
       </div>
@@ -268,11 +268,12 @@
             <h3 class="font-semibold text-teal-600 dark:text-teal-400 mb-2">+ Novo Depósito</h3>
             <input id="cofre-desc" placeholder="Ex: Emergência" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs mb-2" />
             <div class="grid grid-cols-2 gap-2 mb-2">
-              <input id="cofre-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
-              <input id="cofre-pct" type="number" step="1" value="100" placeholder="% CDI" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
+              <input id="cofre-val" type="number" step="0.01" placeholder="Valor (R$)" oninput="previsualizarNovoAporteCdi()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
+              <input id="cofre-pct" type="number" step="0.1" value="100" placeholder="% CDI" oninput="previsualizarNovoAporteCdi()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
             </div>
             <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs mb-2" />
             <button type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded text-xs font-medium">Guardar no Cofrinho</button>
+            <p id="cofre-previa-diaria" class="text-[11px] text-teal-600 dark:text-teal-400 tabular-nums mt-1"></p>
             <p id="cofre-msg" class="text-xs text-slate-500 mt-1"></p>
           </div>
 
@@ -303,7 +304,7 @@
     <section id="tela-backup" class="hidden space-y-6">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-xl font-bold dark:text-white">Backup &amp; Exportar</h2>
+          <h2 class="text-xl font-bold dark:text-white">Backup & Exportar</h2>
           <p class="text-sm text-slate-500 dark:text-slate-400">Exporte o mês atual ou faça cópia de segurança em JSON</p>
         </div>
         <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
@@ -344,10 +345,10 @@
 
     function escaparHTML(v) {
       return String(v ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
     }
 
     function alternarTema() {
@@ -387,6 +388,7 @@
       if (tela === 'cofrinho') {
         window.CofrinhoCDI.getTaxaAnual();
         window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, segundosExtrasCofrinho);
+        previsualizarNovoAporteCdi();
       }
     }
 
@@ -600,10 +602,35 @@
       }
     }
 
+    function previsualizarNovoAporteCdi() {
+      const elPrevia = document.getElementById('cofre-previa-diaria');
+      if (!elPrevia || !window.CofrinhoCDI) return;
+      const val = parseFloat(String(document.getElementById('cofre-val')?.value || '').replace(',', '.'));
+      const pct = parseFloat(String(document.getElementById('cofre-pct')?.value || '100').replace(',', '.'));
+      const dataIni = document.getElementById('cofre-data')?.value || hojeStr;
+      if (isNaN(val) || val <= 0 || isNaN(pct) || pct <= 0) {
+        elPrevia.innerText = '';
+        return;
+      }
+      const calc = window.CofrinhoCDI.calcularItem({
+        valor_inicial: val,
+        percentual_cdi: pct,
+        data_inicio: dataIni
+      }, 0, new Date(), pct);
+      const diariaMoeda = Number(calc.ganhoDiarioEstimado || 0).toLocaleString('pt-BR', {
+        style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4
+      });
+      const diariaPct = Number(calc.pctDiarioEstimado || 0).toLocaleString('pt-BR', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      });
+      elPrevia.innerText = `Estimativa diária (${pct}% CDI): +${diariaMoeda} (+${diariaPct}%)`;
+    }
+
     async function salvarTaxaCdi() {
       window.CofrinhoCDI.salvarTaxaAnual();
       window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, segundosExtrasCofrinho);
       atualizarSeletorCofrinho();
+      previsualizarNovoAporteCdi();
     }
 
     async function addMovimentoCofrinho() {
@@ -625,6 +652,7 @@
       }
       document.getElementById('cofre-desc').value = '';
       document.getElementById('cofre-val').value = '';
+      previsualizarNovoAporteCdi();
       await carregarDados();
     }
 
@@ -757,6 +785,7 @@
         onSaveEdit: salvarEdicaoCofrinho
       });
 
+      previsualizarNovoAporteCdi();
       atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido));
     }
 
