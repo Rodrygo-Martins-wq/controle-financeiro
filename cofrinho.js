@@ -31,6 +31,12 @@ window.CofrinhoCDI = (() => {
       .replace(/>/g, '>');
   }
 
+  function parseNum(raw, fallback = 0) {
+    if (raw === null || raw === undefined || String(raw).trim() === '') return fallback;
+    const n = parseFloat(String(raw).replace(',', '.'));
+    return isNaN(n) ? fallback : n;
+  }
+
   function getTaxaAnual() {
     const el = document.getElementById('taxa-cdi-anual');
     const salvo = localStorage.getItem('taxa_cdi_anual');
@@ -38,14 +44,14 @@ window.CofrinhoCDI = (() => {
       el.value = salvo;
       el.dataset.inicializado = '1';
     }
-    const val = parseFloat(String(el ? el.value : (salvo ?? '10.65')).replace(',', '.'));
-    return isNaN(val) ? 10.65 : Math.max(0, val);
+    const val = parseNum(el ? el.value : (salvo ?? '10.65'), 10.65);
+    return Math.max(0, val);
   }
 
   function salvarTaxaAnual() {
     const el = document.getElementById('taxa-cdi-anual');
     if (!el) return;
-    const val = parseFloat(String(el.value).replace(',', '.'));
+    const val = parseNum(el.value, NaN);
     if (!isNaN(val) && val >= 0) {
       localStorage.setItem('taxa_cdi_anual', String(val));
     }
@@ -88,10 +94,13 @@ window.CofrinhoCDI = (() => {
     return diasUteis;
   }
 
-  function calcularItem(item, segundosExtras = 0, dataReferencia = new Date()) {
+  function calcularItem(item, segundosExtras = 0, dataReferencia = new Date(), overridePctCdi = null) {
     const dtRef = typeof dataReferencia === 'string' ? parseDataLocal(dataReferencia) : dataReferencia;
     const cdiAnual = getTaxaAnual() / 100;
-    const pctCdi = (Number(item.percentual_cdi) || 100) / 100;
+    const pctBruto = overridePctCdi !== null && overridePctCdi !== undefined
+      ? parseNum(overridePctCdi, 100)
+      : parseNum(item.percentual_cdi, 100);
+    const pctCdi = pctBruto / 100;
     const taxaEfetivaAno = cdiAnual * pctCdi;
     const principal = Number(item.valor_inicial) || 0;
     const diasUteis = diasUteisEntre(item.data_inicio, dtRef);
@@ -111,7 +120,7 @@ window.CofrinhoCDI = (() => {
       pctRendimento,
       ganhoDiarioEstimado,
       pctDiarioEstimado,
-      pctCdi: Number(item.percentual_cdi) || 100
+      pctCdi: pctBruto
     };
   }
 
@@ -119,6 +128,12 @@ window.CofrinhoCDI = (() => {
   let ultimosMovimentos = [];
   let ultimosCallbacks = {};
   let ultimoSegundosExtras = 0;
+
+  function obterPctEmEdicao(id) {
+    if (editandoId !== Number(id)) return null;
+    const el = document.getElementById(`cofre-edit-pct-${id}`);
+    return el ? el.value : null;
+  }
 
   function atualizarValoresVivo(movimentos, segundosExtras = 0) {
     ultimosMovimentos = Array.isArray(movimentos) ? movimentos : [];
@@ -130,7 +145,8 @@ window.CofrinhoCDI = (() => {
     let somaPct = 0;
 
     ultimosMovimentos.forEach((item) => {
-      const calc = calcularItem(item, ultimoSegundosExtras);
+      const pctOverride = obterPctEmEdicao(item.id);
+      const calc = calcularItem(item, ultimoSegundosExtras, new Date(), pctOverride);
       totalPrincipal += calc.principal;
       totalSaldo += calc.saldoAtual;
       totalGanhoDia += calc.ganhoDiarioEstimado;
@@ -191,8 +207,8 @@ window.CofrinhoCDI = (() => {
     if (!descEl || !valEl || !pctEl || !dataEl) return;
 
     const descricao = descEl.value.trim();
-    const valor_inicial = parseFloat(String(valEl.value).replace(',', '.'));
-    const percentual_cdi = parseFloat(String(pctEl.value).replace(',', '.'));
+    const valor_inicial = parseNum(valEl.value, NaN);
+    const percentual_cdi = parseNum(pctEl.value, NaN);
     const data_inicio = dataEl.value;
 
     if (!descricao || isNaN(valor_inicial) || valor_inicial <= 0 || isNaN(percentual_cdi) || percentual_cdi <= 0 || !data_inicio) {
@@ -225,7 +241,8 @@ window.CofrinhoCDI = (() => {
       ultimosMovimentos.length
         ? ultimosMovimentos
             .map((item) => {
-              const calc = calcularItem(item, ultimoSegundosExtras);
+              const pctOverride = obterPctEmEdicao(item.id);
+              const calc = calcularItem(item, ultimoSegundosExtras, new Date(), pctOverride);
               const dataFmt = formatarDataBR(item.data_inicio) || '-';
               const emEdicao = editandoId === Number(item.id);
 
@@ -249,18 +266,23 @@ window.CofrinhoCDI = (() => {
                       <input
                         id="cofre-edit-pct-${item.id}"
                         type="number"
-                        step="1"
+                        step="0.1"
                         value="${calc.pctCdi}"
                         class="border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2.5 py-1.5 rounded text-xs text-right"
                       />
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <input
-                        id="cofre-edit-data-${item.id}"
-                        type="date"
-                        value="${escaparAttr(String(item.data_inicio || '').slice(0, 10))}"
-                        class="border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
-                      />
+                      <div class="flex flex-wrap items-center gap-2">
+                        <input
+                          id="cofre-edit-data-${item.id}"
+                          type="date"
+                          value="${escaparAttr(String(item.data_inicio || '').slice(0, 10))}"
+                          class="border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                        />
+                        <span id="cofre-item-diario-${item.id}" class="text-[11px] text-teal-600 dark:text-teal-400 tabular-nums">
+                          Diário: +${fmtVivo(calc.ganhoDiarioEstimado)} (+${fmtPct(calc.pctDiarioEstimado)})
+                        </span>
+                      </div>
                       <div class="flex items-center gap-2">
                         <button type="button" data-cofre-save="${item.id}" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded text-xs font-medium">Salvar</button>
                         <button type="button" data-cofre-cancel="1" class="text-xs text-slate-400 hover:text-slate-600 px-2 py-1">Cancelar</button>
@@ -304,6 +326,30 @@ window.CofrinhoCDI = (() => {
     listaEl.querySelectorAll('[data-cofre-cancel]').forEach((btn) => {
       btn.addEventListener('click', () => cancelarEdicao());
     });
+
+    if (editandoId !== null) {
+      const pctInput = document.getElementById(`cofre-edit-pct-${editandoId}`);
+      const valInput = document.getElementById(`cofre-edit-val-${editandoId}`);
+      const dataInput = document.getElementById(`cofre-edit-data-${editandoId}`);
+      const recalcularLinha = () => {
+        const alvo = ultimosMovimentos.find((m) => Number(m.id) === Number(editandoId));
+        if (!alvo || !pctInput) return;
+        const itemTemp = {
+          ...alvo,
+          valor_inicial: valInput ? parseNum(valInput.value, alvo.valor_inicial) : alvo.valor_inicial,
+          data_inicio: dataInput && dataInput.value ? dataInput.value : alvo.data_inicio
+        };
+        const calc = calcularItem(itemTemp, ultimoSegundosExtras, new Date(), pctInput.value);
+        const elDiario = document.getElementById(`cofre-item-diario-${editandoId}`);
+        if (elDiario) {
+          elDiario.innerText = `Diário: +${fmtVivo(calc.ganhoDiarioEstimado)} (+${fmtPct(calc.pctDiarioEstimado)})`;
+        }
+        atualizarValoresVivo(ultimosMovimentos, ultimoSegundosExtras);
+      };
+      if (pctInput) pctInput.addEventListener('input', recalcularLinha);
+      if (valInput) valInput.addEventListener('input', recalcularLinha);
+      if (dataInput) dataInput.addEventListener('input', recalcularLinha);
+    }
 
     if (typeof ultimosCallbacks.onDelete === 'function') {
       listaEl.querySelectorAll('[data-cofre-del]').forEach((btn) => {
