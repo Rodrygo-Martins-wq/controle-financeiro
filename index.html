@@ -953,8 +953,7 @@
       const linhas = ['tipo;descricao;parcela;vencimento;pago;valor'];
       entradasAtuais.forEach((e) => linhas.push(`ganho;"${String(e.descricao).replace(/"/g, '""')}";;;sim;${Number(e.valor)}`));
       despesasAtuais.forEach((d) => linhas.push(`despesa;"${String(d.descricao).replace(/"/g, '""')}";"${String(d.parcela_info || '').replace(/"/g, '""')}";${d.data_vencimento || ''};${d.pago ? 'sim' : 'nao'};${Number(d.valor)}`));
-      const blob = new Blob(['﻿' + linhas.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
