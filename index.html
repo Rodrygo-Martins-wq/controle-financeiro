@@ -864,19 +864,20 @@
       window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
     }
 
-    function renderizarCofrinho() {
-      window.CofrinhoCDI.renderizarLista(
-        movimentosCofrinho,
-        0,
-        (id) => deletar('cofrinho_movimentos', id),
-        saldoCarteiraAtual
-      );
-    }
+    async function salvarEdicaoCofrinho(id, payload) {
+      const { error } = await sb
+        .from('cofrinho_movimentos')
+        .update(payload)
+        .eq('id', id);
 
-    setInterval(() => {
-      if (!movimentosCofrinho.length) return;
-      atualizarValoresCofrinhoVivo();
-    }, 1000);
+      if (error) {
+        alert('Não foi possível atualizar o aporte: ' + error.message);
+        return false;
+      }
+
+      await carregarDados();
+      return true;
+    }
 
     function atualizarIndicadorPeriodo(ym) {
       const badge = document.getElementById('badge-periodo');
