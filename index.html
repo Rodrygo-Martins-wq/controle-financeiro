@@ -5,372 +5,137 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle Financeiro Pessoal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class'
-    };
-  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="cofrinho.js"></script>
 </head>
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
+<body class="bg-slate-100 text-slate-800 font-sans">
 
   <!-- TELA DE LOGIN -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
-      <div class="flex justify-between items-center mb-6">
-        <h1 id="login-titulo" class="text-2xl font-bold text-slate-800 dark:text-white">Controle Financeiro</h1>
-        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 rounded-lg text-xs">🌙 Escuro</button>
-      </div>
-
-      <div id="modo-abas-auth" class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mb-4 text-xs font-semibold">
-        <button id="tab-entrar" type="button" onclick="alternarModoAuth('login')" class="py-1.5 rounded-md bg-white dark:bg-slate-900 shadow-sm text-slate-800 dark:text-white transition-colors">Entrar</button>
-        <button id="tab-cadastrar" type="button" onclick="alternarModoAuth('signup')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300 transition-colors">Criar conta</button>
-      </div>
-
-      <form id="auth-form" onsubmit="event.preventDefault(); submeterAuth();">
-        <input id="email" type="email" required placeholder="Seu e-mail" onkeydown="tratarEnterAuth(event)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg mb-3 text-sm" />
-
-        <div id="campo-senha-wrap" class="mb-2">
-          <input id="password" type="password" required placeholder="Sua senha" onkeydown="tratarEnterAuth(event)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm" />
-        </div>
-
-        <div id="campo-confirmar-senha-wrap" class="hidden mb-3">
-          <input id="password-confirm" type="password" placeholder="Confirme sua senha" onkeydown="tratarEnterAuth(event)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm" />
-        </div>
-
-        <div id="acoes-extras-auth" class="flex items-center justify-between text-xs mb-4">
-          <button id="btn-esqueci-senha" type="button" onclick="alternarModoAuth('forgot')" class="text-blue-600 dark:text-blue-400 hover:underline">Esqueci a senha</button>
-          <button id="btn-voltar-login" type="button" onclick="alternarModoAuth('login')" class="hidden text-blue-600 dark:text-blue-400 hover:underline">← Voltar para entrar</button>
-        </div>
-
-        <button id="btn-auth-submit" type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors">Entrar</button>
-      </form>
-
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-sm">
+      <h1 class="text-2xl font-bold mb-6 text-center text-slate-800">Controle Financeiro</h1>
+      <input id="email" type="email" placeholder="Seu e-mail" class="w-full border p-2.5 rounded-lg mb-3" />
+      <input id="password" type="password" placeholder="Sua senha" class="w-full border p-2.5 rounded-lg mb-4" />
+      <button type="button" onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg">Entrar</button>
       <p id="login-error" class="text-red-500 text-sm mt-3 text-center"></p>
-      <p id="login-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-2 text-center"></p>
     </div>
   </div>
 
   <!-- DASHBOARD PRINCIPAL -->
   <div id="app-screen" class="hidden max-w-6xl mx-auto p-4 md:p-8">
     <!-- Cabeçalho -->
-    <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal de ganhos, contas, parcelas, carteira e cofrinho CDI</p>
+        <h1 class="text-2xl font-bold">Dashboard Financeiro</h1>
+        <p class="text-sm text-slate-500">Controle mensal de ganhos, contas, parcelas e backup JSON</p>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 rounded-lg text-sm font-medium">🌙 Tema Escuro</button>
-        <div class="inline-flex items-center gap-1 bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-lg p-1">
-          <button type="button" onclick="mudarMes(-1)" title="Mês anterior" class="px-2.5 py-1.5 rounded-md text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">← Anterior</button>
-          <input type="month" id="mes-filtro" onchange="carregarDados()" class="border-0 bg-transparent px-2 py-1 text-sm font-medium focus:outline-none" />
-          <button type="button" onclick="mudarMes(1)" title="Próximo mês" class="px-2.5 py-1.5 rounded-md text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Próximo →</button>
-          <button type="button" onclick="irParaMesAtual()" title="Voltar para o mês atual" class="px-2.5 py-1.5 rounded-md text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Hoje</button>
-        </div>
-        <button type="button" onclick="logout()" class="text-sm text-red-600 hover:underline">Sair</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="month" id="mes-filtro" onchange="carregarDados()" class="border bg-white px-3 py-2 rounded-lg font-medium text-sm" />
+        <button type="button" onclick="exportarBackupJSON()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-medium px-3 py-2 rounded-lg">
+          Exportar JSON
+        </button>
+        <button type="button" onclick="abrirSeletorBackup()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium px-3 py-2 rounded-lg">
+          Restaurar JSON
+        </button>
+        <input
+          id="input-restaurar-json"
+          type="file"
+          accept="application/json,.json"
+          class="hidden"
+          onchange="restaurarBackupJSON(event)"
+        />
+        <button type="button" onclick="logout()" class="text-sm text-red-600 hover:underline ml-1">Sair</button>
       </div>
     </div>
 
-    <!-- Navegação entre Abas -->
-    <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3">
-      <button id="nav-visao" type="button" onclick="navegarTela('visao')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors">
-        Visão Geral
-      </button>
-      <button id="nav-ganhos" type="button" onclick="navegarTela('ganhos')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        Ganhos
-      </button>
-      <button id="nav-despesas" type="button" onclick="navegarTela('despesas')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        Contas e Cartões
-      </button>
-      <button id="nav-carteira" type="button" onclick="navegarTela('carteira')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        Carteira
-      </button>
-      <button id="nav-cofrinho" type="button" onclick="navegarTela('cofrinho')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        🐷 Cofrinho CDI
-      </button>
-      <button id="nav-backup" type="button" onclick="navegarTela('backup')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        💾 Backup &amp; Exportar
-      </button>
+    <!-- Status de Backup / Restauração -->
+    <div id="backup-status-box" class="bg-white px-4 py-3 rounded-xl shadow-sm mb-6 flex flex-wrap items-center justify-between gap-2">
+      <span class="text-xs font-semibold uppercase text-slate-500">Backup & Restauração (.JSON)</span>
+      <p id="backup-status" class="text-xs text-slate-600">
+        Pronto para exportar ou restaurar entradas, despesas, ajustes e movimentos do cofrinho.
+      </p>
     </div>
 
-    <!-- ABA 1: VISÃO GERAL -->
-    <section id="tela-visao" class="space-y-6">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <button type="button" onclick="navegarTela('ganhos')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 hover:ring-2 hover:ring-emerald-500/40 transition-all">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Ganhos (Ativo) →</p>
-          <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
-        </button>
+    <!-- Cards de Resumo -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+        <p class="text-xs text-slate-500 uppercase font-semibold">Total Ganhos (Ativo)</p>
+        <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 mt-1">R$ 0,00</p>
+      </div>
+      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-500">
+        <p class="text-xs text-slate-500 uppercase font-semibold">Total Despesas Mês</p>
+        <p id="card-despesas" class="text-2xl font-bold text-slate-800 mt-1">R$ 0,00</p>
+      </div>
+      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+        <p class="text-xs text-slate-500 uppercase font-semibold">Falta Pagar</p>
+        <p id="card-pendente" class="text-2xl font-bold text-amber-600 mt-1">R$ 0,00</p>
+      </div>
+      <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
+        <p class="text-xs text-slate-500 uppercase font-semibold">Saldo Líquido Previsto</p>
+        <p id="card-saldo" class="text-2xl font-bold text-indigo-600 mt-1">R$ 0,00</p>
+      </div>
+    </div>
 
-        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-blue-500 hover:ring-2 hover:ring-blue-500/40 transition-all">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Despesas Mês →</p>
-          <p id="card-despesas" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
-        </button>
-
-        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500 hover:ring-2 hover:ring-amber-500/40 transition-all">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar →</p>
-          <p id="card-pendente" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
-        </button>
-
-        <button type="button" onclick="navegarTela('carteira')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500 hover:ring-2 hover:ring-indigo-500/40 transition-all">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo na Carteira →</p>
-          <p id="card-carteira" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
-          <p id="card-saldo" class="text-[11px] text-slate-400 mt-1">Previsto: R$ 0,00</p>
-        </button>
-
-        <button type="button" onclick="navegarTela('cofrinho')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500 hover:ring-2 hover:ring-teal-500/40 transition-all">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Cofrinho CDI →</p>
-          <p id="resumo-cofrinho" class="text-xl font-bold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">R$ 0,0000</p>
-          <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1 tabular-nums">Diário: +R$ 0,0000 (+0,00%)</p>
-        </button>
+    <!-- Gráfico + Novo Lançamento -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
+        <h2 class="font-semibold mb-3 self-start">Resumo do Mês</h2>
+        <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
-          <h2 class="font-semibold mb-3 self-start dark:text-white">Resumo do Mês</h2>
-          <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho (Ativo)</h3>
-            <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-2 text-sm" />
-            <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-3 text-sm" />
-            <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
-          </div>
-
-          <div>
-            <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
-            <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-2 text-sm" />
-            <div class="grid grid-cols-2 gap-2 mb-2">
-              <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-sm" />
-              <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-sm" />
-            </div>
-            <input id="desp-venc" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-3 text-sm" />
-            <button type="button" onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 2: GANHOS -->
-    <section id="tela-ganhos" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
+      <!-- Formulários Rápidos -->
+      <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Adicionar Ganho -->
         <div>
-          <h2 class="text-xl font-bold text-emerald-700 dark:text-emerald-400">Ganhos do Mês</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Gerencie suas entradas mensais</p>
-        </div>
-        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-          <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho (Ativo)</h3>
-          <input id="ent-desc-aba" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-2 text-sm" />
-          <input id="ent-val-aba" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-3 text-sm" />
-          <button type="button" onclick="addEntrada('aba')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
+          <h3 class="font-semibold text-emerald-700 mb-3">+ Novo Ganho (Ativo)</h3>
+          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border p-2 rounded mb-2 text-sm" />
+          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border p-2 rounded mb-3 text-sm" />
+          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Salvar Ganho</button>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-          <h3 class="font-bold mb-3 text-emerald-700 dark:text-emerald-400">Lançamentos de Ganhos</h3>
-          <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 3: CONTAS E CARTÕES -->
-    <section id="tela-despesas" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
+        <!-- Adicionar Despesa -->
         <div>
-          <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Filtre por status, busque e edite contas ou parcelas diretamente na linha</p>
-        </div>
-        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
-      </div>
-
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-        <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3">
-          <input id="desp-desc-aba" placeholder="Ex: Casa, Energia, C.Pic Pay" class="md:col-span-2 border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-sm" />
-          <input id="desp-val-aba" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-sm" />
-          <input id="desp-parc-aba" placeholder="Parcela (ex: 03 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-sm" />
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
-          <input id="desp-venc-aba" type="date" class="md:col-span-2 border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-sm" />
-          <button type="button" onclick="addDespesa('aba')" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
-        </div>
-      </div>
-
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="font-bold text-slate-800 dark:text-white">Contas e Cartões (Clique para marcar como Pago)</h2>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-medium">
-              <button id="filtro-status-todas" type="button" onclick="setFiltroDespesasStatus('todas')" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 shadow-sm">Todas</button>
-              <button id="filtro-status-abertas" type="button" onclick="setFiltroDespesasStatus('abertas')" class="px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">Em aberto</button>
-              <button id="filtro-status-pagas" type="button" onclick="setFiltroDespesasStatus('pagas')" class="px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300">Pagas</button>
-            </div>
-            <input id="busca-despesas" type="search" oninput="setBuscaDespesas(this.value)" placeholder="Buscar descrição ou parcela..." class="border dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 rounded-lg text-xs w-48" />
+          <h3 class="font-semibold text-blue-700 mb-3">+ Nova Conta / Cartão</h3>
+          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="w-full border p-2 rounded mb-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2 mb-2">
+            <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border p-2 rounded text-sm" />
+            <input id="desp-parc" placeholder="Parcela (ex: 03 de 10)" class="border p-2 rounded text-sm" />
           </div>
+          <input id="desp-venc" type="date" class="w-full border p-2 rounded mb-3 text-sm" />
+          <button type="button" onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Salvar Conta</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Listas lado a lado -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Lista Ganhos -->
+      <div class="bg-white p-5 rounded-xl shadow-sm">
+        <h2 class="font-bold mb-3 text-emerald-700">Ganhos do Mês</h2>
+        <ul id="lista-entradas" class="divide-y text-sm"></ul>
+      </div>
+
+      <!-- Lista Despesas -->
+      <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-2">
+        <h2 class="font-bold mb-3 text-slate-800">Contas e Cartões (Clique para marcar como Pago)</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
-            <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500">
               <tr>
                 <th class="p-2">Pago</th>
                 <th class="p-2">Descrição</th>
                 <th class="p-2">Parcela</th>
                 <th class="p-2">Vencimento</th>
                 <th class="p-2 text-right">Valor</th>
-                <th class="p-2 text-right">Ações</th>
+                <th class="p-2"></th>
               </tr>
             </thead>
-            <tbody id="lista-despesas" class="divide-y dark:divide-slate-800"></tbody>
+            <tbody id="lista-despesas" class="divide-y"></tbody>
           </table>
         </div>
       </div>
-    </section>
-
-    <!-- ABA 4: CARTEIRA -->
-    <section id="tela-carteira" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Saldo apurado no mês e ajustes manuais com edição inline e exclusão</p>
-        </div>
-        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-indigo-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Saldo Atual na Carteira</span>
-          <strong id="cart-resumo-saldo" class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-1 block">R$ 0,00</strong>
-        </div>
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-emerald-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Ganhos do Mês</span>
-          <strong id="cart-resumo-ganhos" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">R$ 0,00</strong>
-        </div>
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Contas Pagas</span>
-          <strong id="cart-resumo-pago" class="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1 block">R$ 0,00</strong>
-        </div>
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border-l-4 border-slate-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Ajustes no Mês</span>
-          <strong id="cart-resumo-ajustes" class="text-xl font-bold mt-1 block">R$ 0,00</strong>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-          <h3 class="font-semibold text-indigo-600 dark:text-indigo-400 mb-3">+ Ajuste na Carteira</h3>
-          <input id="cart-desc" placeholder="Ex: Reserva, Saque" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-2 text-sm" />
-          <input id="cart-val" type="number" step="0.01" placeholder="+/- Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded mb-3 text-sm" />
-          <button type="button" onclick="addAjusteCarteira()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded text-sm font-medium">Salvar Ajuste</button>
-          <p id="cart-msg" class="text-xs text-slate-500 mt-2"></p>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-          <h3 class="font-bold mb-3 text-indigo-600 dark:text-indigo-400">Ajustes da Carteira no Mês</h3>
-          <ul id="lista-carteira" class="divide-y dark:divide-slate-800 text-sm"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 5: COFRINHO CDI -->
-    <section id="tela-cofrinho" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho CDI</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Acompanhe rendimentos em tempo real, edite aportes ou registre novos aportes e resgates</p>
-        </div>
-        <div class="flex items-center gap-3">
-          <label class="flex items-center gap-1.5 text-xs bg-white dark:bg-slate-900 border dark:border-slate-700 px-3 py-2 rounded-lg">
-            <span>CDI (% a.a.):</span>
-            <input id="taxa-cdi-anual" type="number" step="0.01" value="10.65" oninput="salvarTaxaCdi()" onchange="salvarTaxaCdi()" class="w-20 border dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 rounded text-right font-semibold" />
-          </label>
-          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Saldo Vivo</span>
-          <strong id="cofre-saldo-vivo" class="text-2xl text-teal-600 dark:text-teal-400 tabular-nums mt-1 block">R$ 0,0000</strong>
-        </div>
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-slate-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Principal</span>
-          <strong id="cofre-principal" class="text-2xl tabular-nums mt-1 block">R$ 0,00</strong>
-        </div>
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
-          <span class="text-xs text-slate-500 uppercase font-semibold block">Rendimento</span>
-          <strong id="cofre-rendimento" class="text-xl text-emerald-600 dark:text-emerald-400 tabular-nums mt-1 block">+R$ 0,0000 (+0,00%)</strong>
-          <span id="cofre-media-pct" class="text-[11px] text-slate-400 block mt-1"></span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-3">
-          <div>
-            <h3 class="font-semibold text-teal-600 dark:text-teal-400 mb-2">+ Novo Depósito</h3>
-            <input id="cofre-desc" placeholder="Ex: Emergência" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs mb-2" />
-            <div class="grid grid-cols-2 gap-2 mb-2">
-              <input id="cofre-val" type="number" step="0.01" placeholder="Valor (R$)" oninput="previsualizarNovoAporteCdi()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
-              <input id="cofre-pct" type="number" step="0.1" value="100" placeholder="% CDI" oninput="previsualizarNovoAporteCdi()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
-            </div>
-            <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs mb-2" />
-            <button type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded text-xs font-medium">Guardar no Cofrinho</button>
-            <p id="cofre-previa-diaria" class="text-[11px] text-teal-600 dark:text-teal-400 tabular-nums mt-1"></p>
-            <p id="cofre-msg" class="text-xs text-slate-500 mt-1"></p>
-          </div>
-
-          <div class="border-t dark:border-slate-800 pt-3">
-            <p class="text-xs font-semibold mb-2">Novo Aporte ou Resgate em Aporte Existente</p>
-            <select id="cofre-mov-alvo" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs mb-2"></select>
-            <div class="grid grid-cols-2 gap-2 mb-2">
-              <select id="cofre-mov-tipo" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs">
-                <option value="aporte">+ Aporte</option>
-                <option value="resgate">- Resgate</option>
-              </select>
-              <input id="cofre-mov-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs" />
-            </div>
-            <input id="cofre-mov-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded text-xs mb-2" />
-            <button type="button" onclick="aplicarMovimentoCofrinhoExistente()" class="w-full bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white py-2 rounded text-xs font-medium">Registrar Movimentação</button>
-            <p id="cofre-mov-msg" class="text-xs text-slate-500 mt-1"></p>
-          </div>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-          <h3 class="font-bold mb-3">Aportes no Cofrinho</h3>
-          <ul id="lista-cofrinho" class="divide-y dark:divide-slate-800 text-sm"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 6: BACKUP & EXPORTAR -->
-    <section id="tela-backup" class="hidden space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xl font-bold dark:text-white">Backup &amp; Exportar</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Exporte o mês atual ou faça cópia de segurança em JSON</p>
-        </div>
-        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-3">
-          <h3 class="font-bold text-emerald-700 dark:text-emerald-400">Exportar Mês (CSV)</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Baixa um arquivo CSV com ganhos e contas do mês selecionado.</p>
-          <button type="button" onclick="exportarCSVMes()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded text-sm font-medium">Baixar CSV</button>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-3">
-          <h3 class="font-bold text-blue-700 dark:text-blue-400">Backup JSON</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Baixa um arquivo JSON com os dados carregados do mês, carteira e cofrinho.</p>
-          <button type="button" onclick="exportarJSON()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-sm font-medium">Baixar Backup JSON</button>
-        </div>
-      </div>
-    </section>
+    </div>
   </div>
 
   <script>
@@ -379,266 +144,22 @@
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let chartInstance = null;
-    let segundosExtrasCofrinho = 0;
-    let movimentosCofrinho = [];
-    let entradasAtuais = [];
-    let despesasAtuais = [];
-    let ajustesAtuais = [];
-    let editandoItem = null;
-    let filtroDespesasStatus = 'todas';
-    let buscaDespesasTexto = '';
-
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-    function escaparHTML(v) {
-      return String(v ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function chaveLocalCarteira(mes) {
-      return `carteira_ajustes_${mes || 'padrao'}`;
-    }
-
-    function lerAjustesLocais(mes) {
-      try {
-        const raw = localStorage.getItem(chaveLocalCarteira(mes));
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function salvarAjustesLocais(mes, lista) {
-      try {
-        localStorage.setItem(chaveLocalCarteira(mes), JSON.stringify(lista));
-      } catch (_) {}
-    }
-
-    function alternarTema() {
-      const isDark = !document.documentElement.classList.contains('dark');
-      document.documentElement.classList.toggle('dark', isDark);
-      localStorage.setItem('tema_dashboard', isDark ? 'dark' : 'light');
-      document.querySelectorAll('.btn-tema-sync').forEach((btn) => {
-        btn.innerText = isDark ? '☀️ Claro' : '🌙 Escuro';
-      });
-    }
-
-    if (localStorage.getItem('tema_dashboard') === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.querySelectorAll('.btn-tema-sync').forEach((btn) => {
-        btn.innerText = '☀️ Claro';
-      });
-    }
-
-    function navegarTela(tela) {
-      const abas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho', 'backup'];
-      abas.forEach((a) => {
-        const sec = document.getElementById(`tela-${a}`);
-        const btn = document.getElementById(`nav-${a}`);
-        if (sec) sec.classList.toggle('hidden', a !== tela);
-        if (btn) {
-          btn.className = a === tela
-            ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors'
-            : 'px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors';
-        }
-      });
-      if (tela === 'visao') {
-        const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-        const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
-        const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-        atualizarGrafico(totalPago, totalDespesas - totalPago, Math.max(0, totalGanhos - totalDespesas));
-      }
-      if (tela === 'cofrinho') {
-        window.CofrinhoCDI.getTaxaAnual();
-        window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, segundosExtrasCofrinho);
-        previsualizarNovoAporteCdi();
-      }
-    }
-
-    function irParaMesAtual() {
-      const inputMes = document.getElementById('mes-filtro');
-      if (!inputMes) return;
-      const agora = new Date();
-      const ano = agora.getFullYear();
-      const mes = String(agora.getMonth() + 1).padStart(2, '0');
-      inputMes.value = `${ano}-${mes}`;
-      carregarDados();
-    }
-
-    function mudarMes(delta) {
-      const inputMes = document.getElementById('mes-filtro');
-      if (!inputMes) return;
-      const atual = inputMes.value || new Date().toISOString().slice(0, 7);
-      const [anoStr, mesStr] = atual.split('-');
-      const ano = Number(anoStr);
-      const mesIdx = Number(mesStr) - 1;
-      if (isNaN(ano) || isNaN(mesIdx)) return;
-      const dataAlvo = new Date(ano, mesIdx + Number(delta), 1);
-      const novoAno = dataAlvo.getFullYear();
-      const novoMes = String(dataAlvo.getMonth() + 1).padStart(2, '0');
-      inputMes.value = `${novoAno}-${novoMes}`;
-      carregarDados();
-    }
-
     document.getElementById('mes-filtro').value = new Date().toISOString().slice(0, 7);
-    const hojeStr = new Date().toISOString().slice(0, 10);
-    if (document.getElementById('cofre-data')) document.getElementById('cofre-data').value = hojeStr;
-    if (document.getElementById('cofre-mov-data')) document.getElementById('cofre-mov-data').value = hojeStr;
-
-    let modoAuth = 'login';
-
-    function limparMensagensAuth() {
-      const errEl = document.getElementById('login-error');
-      const infoEl = document.getElementById('login-info');
-      if (errEl) errEl.innerText = '';
-      if (infoEl) infoEl.innerText = '';
-    }
-
-    function alternarModoAuth(novoModo) {
-      modoAuth = novoModo;
-      limparMensagensAuth();
-
-      const tituloEl = document.getElementById('login-titulo');
-      const abasEl = document.getElementById('modo-abas-auth');
-      const tabEntrar = document.getElementById('tab-entrar');
-      const tabCadastrar = document.getElementById('tab-cadastrar');
-      const senhaWrap = document.getElementById('campo-senha-wrap');
-      const senhaInput = document.getElementById('password');
-      const confSenhaWrap = document.getElementById('campo-confirmar-senha-wrap');
-      const confSenhaInput = document.getElementById('password-confirm');
-      const btnEsqueci = document.getElementById('btn-esqueci-senha');
-      const btnVoltar = document.getElementById('btn-voltar-login');
-      const btnSubmit = document.getElementById('btn-auth-submit');
-
-      if (novoModo === 'login') {
-        if (tituloEl) tituloEl.innerText = 'Controle Financeiro';
-        if (abasEl) abasEl.classList.remove('hidden');
-        if (tabEntrar) tabEntrar.className = 'py-1.5 rounded-md bg-white dark:bg-slate-900 shadow-sm text-slate-800 dark:text-white transition-colors';
-        if (tabCadastrar) tabCadastrar.className = 'py-1.5 rounded-md text-slate-600 dark:text-slate-300 transition-colors';
-        if (senhaWrap) senhaWrap.classList.remove('hidden');
-        if (senhaInput) senhaInput.required = true;
-        if (confSenhaWrap) confSenhaWrap.classList.add('hidden');
-        if (confSenhaInput) {
-          confSenhaInput.required = false;
-          confSenhaInput.value = '';
-        }
-        if (btnEsqueci) btnEsqueci.classList.remove('hidden');
-        if (btnVoltar) btnVoltar.classList.add('hidden');
-        if (btnSubmit) btnSubmit.innerText = 'Entrar';
-      } else if (novoModo === 'signup') {
-        if (tituloEl) tituloEl.innerText = 'Criar Conta';
-        if (abasEl) abasEl.classList.remove('hidden');
-        if (tabCadastrar) tabCadastrar.className = 'py-1.5 rounded-md bg-white dark:bg-slate-900 shadow-sm text-slate-800 dark:text-white transition-colors';
-        if (tabEntrar) tabEntrar.className = 'py-1.5 rounded-md text-slate-600 dark:text-slate-300 transition-colors';
-        if (senhaWrap) senhaWrap.classList.remove('hidden');
-        if (senhaInput) senhaInput.required = true;
-        if (confSenhaWrap) confSenhaWrap.classList.remove('hidden');
-        if (confSenhaInput) confSenhaInput.required = true;
-        if (btnEsqueci) btnEsqueci.classList.remove('hidden');
-        if (btnVoltar) btnVoltar.classList.add('hidden');
-        if (btnSubmit) btnSubmit.innerText = 'Cadastrar';
-      } else if (novoModo === 'forgot') {
-        if (tituloEl) tituloEl.innerText = 'Recuperar Senha';
-        if (abasEl) abasEl.classList.add('hidden');
-        if (senhaWrap) senhaWrap.classList.add('hidden');
-        if (senhaInput) {
-          senhaInput.required = false;
-          senhaInput.value = '';
-        }
-        if (confSenhaWrap) confSenhaWrap.classList.add('hidden');
-        if (confSenhaInput) {
-          confSenhaInput.required = false;
-          confSenhaInput.value = '';
-        }
-        if (btnEsqueci) btnEsqueci.classList.add('hidden');
-        if (btnVoltar) btnVoltar.classList.remove('hidden');
-        if (btnSubmit) btnSubmit.innerText = 'Enviar link de recuperação';
-      }
-    }
-
-    function tratarEnterAuth(event) {
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault();
-        submeterAuth();
-      }
-    }
-
-    async function submeterAuth() {
-      limparMensagensAuth();
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const passwordConfirm = document.getElementById('password-confirm').value;
-
-      if (!email) {
-        document.getElementById('login-error').innerText = 'Informe seu e-mail.';
-        return;
-      }
-
-      if (modoAuth === 'login') {
-        await login(email, password);
-      } else if (modoAuth === 'signup') {
-        await cadastrar(email, password, passwordConfirm);
-      } else if (modoAuth === 'forgot') {
-        await recuperarSenha(email);
-      }
-    }
 
     sb.auth.getSession().then(({ data: { session } }) => {
       if (session) mostrarApp();
     });
 
-    async function login(emailInformado, senhaInformada) {
-      const email = (emailInformado ?? document.getElementById('email').value).trim();
-      const password = senhaInformada ?? document.getElementById('password').value;
+    async function login() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
         document.getElementById('login-error').innerText = 'E-mail ou senha inválidos.';
       } else {
         mostrarApp();
-      }
-    }
-
-    async function cadastrar(emailInformado, senhaInformada, confirmacaoInformada) {
-      const email = (emailInformado ?? document.getElementById('email').value).trim();
-      const password = senhaInformada ?? document.getElementById('password').value;
-      const confirmacao = confirmacaoInformada ?? document.getElementById('password-confirm').value;
-
-      if (!password || password.length < 6) {
-        document.getElementById('login-error').innerText = 'A senha deve ter pelo menos 6 caracteres.';
-        return;
-      }
-      if (password !== confirmacao) {
-        document.getElementById('login-error').innerText = 'As senhas não conferem.';
-        return;
-      }
-
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error) {
-        document.getElementById('login-error').innerText = error.message || 'Não foi possível criar a conta.';
-        return;
-      }
-
-      if (data && data.session) {
-        mostrarApp();
-      } else {
-        document.getElementById('login-info').innerText = 'Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.';
-        alternarModoAuth('login');
-        document.getElementById('email').value = email;
-      }
-    }
-
-    async function recuperarSenha(emailInformado) {
-      const email = (emailInformado ?? document.getElementById('email').value).trim();
-      const redirectTo = window.location.origin + window.location.pathname;
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
-      if (error) {
-        document.getElementById('login-error').innerText = error.message || 'Erro ao enviar e-mail de recuperação.';
-      } else {
-        document.getElementById('login-info').innerText = 'E-mail de recuperação enviado! Confira sua caixa de entrada e spam.';
       }
     }
 
@@ -650,328 +171,189 @@
     function mostrarApp() {
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
-      window.CofrinhoCDI.getTaxaAnual();
-      navegarTela('visao');
       carregarDados();
     }
 
-    setInterval(() => {
-      if (!movimentosCofrinho.length) return;
-      segundosExtrasCofrinho += 1;
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, segundosExtrasCofrinho);
-    }, 1000);
+    function setBackupStatus(msg, isError = false) {
+      const el = document.getElementById('backup-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs text-red-600 font-medium'
+        : 'text-xs text-slate-600';
+    }
 
-    function setFiltroDespesasStatus(status) {
-      filtroDespesasStatus = status;
-      const mapa = {
-        todas: document.getElementById('filtro-status-todas'),
-        abertas: document.getElementById('filtro-status-abertas'),
-        pagas: document.getElementById('filtro-status-pagas')
+    async function exportarBackupJSON() {
+      const mes = document.getElementById('mes-filtro').value;
+      setBackupStatus('Gerando backup...');
+
+      const { data: entradas, error: errEnt } = await sb
+        .from('entradas')
+        .select('*')
+        .eq('mes_referencia', mes)
+        .order('id');
+
+      const { data: despesas, error: errDesp } = await sb
+        .from('despesas')
+        .select('*')
+        .eq('mes_referencia', mes)
+        .order('id');
+
+      const { data: ajustes, error: errAj } = await sb
+        .from('carteira_ajustes')
+        .select('*')
+        .eq('mes_referencia', mes)
+        .order('id');
+
+      const { data: cofrinho, error: errCof } = await sb
+        .from('cofrinho_movimentos')
+        .select('*')
+        .order('id');
+
+      if (errEnt || errDesp) {
+        setBackupStatus('Erro ao buscar entradas ou despesas para exportar.', true);
+        return;
+      }
+
+      const payload = {
+        versao: 2,
+        exportado_em: new Date().toISOString(),
+        mes_referencia: mes,
+        entradas: entradas || [],
+        despesas: despesas || [],
+        ajustes: !errAj && Array.isArray(ajustes) ? ajustes : [],
+        cofrinho: !errCof && Array.isArray(cofrinho) ? cofrinho : []
       };
-      Object.entries(mapa).forEach(([k, btn]) => {
-        if (!btn) return;
-        btn.className = k === status
-          ? 'px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 shadow-sm'
-          : 'px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300';
-      });
-      renderizarDespesas();
-    }
 
-    function setBuscaDespesas(texto) {
-      buscaDespesasTexto = String(texto || '').trim().toLowerCase();
-      renderizarDespesas();
-    }
-
-    function iniciarEdicao(tabela, id) {
-      editandoItem = { tabela, id: Number(id) };
-      renderizarDespesas();
-      renderizarCarteira();
-    }
-
-    function cancelarEdicao() {
-      editandoItem = null;
-      renderizarDespesas();
-      renderizarCarteira();
-    }
-
-    async function salvarEdicao(tabela, id) {
-      const descEl = document.getElementById(`edit-desc-${tabela}-${id}`);
-      const valEl = document.getElementById(`edit-val-${tabela}-${id}`);
-      if (!descEl || !valEl) return;
-
-      const descricao = descEl.value.trim();
-      const valor = parseFloat(String(valEl.value).replace(',', '.'));
-      if (!descricao || isNaN(valor)) {
-        alert('Preencha descrição e valor válido.');
-        return;
-      }
-
-      const payload = { descricao, valor };
-      if (tabela === 'despesas') {
-        const parcEl = document.getElementById(`edit-parc-${tabela}-${id}`);
-        const vencEl = document.getElementById(`edit-venc-${tabela}-${id}`);
-        payload.parcela_info = parcEl ? parcEl.value.trim() || null : null;
-        payload.data_vencimento = vencEl && vencEl.value ? vencEl.value : null;
-      }
-
-      const { error } = await sb.from(tabela).update(payload).eq('id', id);
-      if (error && tabela === 'carteira_ajustes') {
-        const mes = document.getElementById('mes-filtro').value;
-        const atualizados = lerAjustesLocais(mes).map((item) =>
-          Number(item.id) === Number(id) ? { ...item, descricao, valor } : item
-        );
-        salvarAjustesLocais(mes, atualizados);
-        editandoItem = null;
-        await carregarDados();
-        return;
-      }
-      if (error) {
-        alert('Erro ao salvar edição: ' + error.message);
-        return;
-      }
-      editandoItem = null;
-      await carregarDados();
-    }
-
-    function renderizarEntradas() {
-      document.getElementById('lista-entradas').innerHTML = entradasAtuais.map((e) => `
-        <li class="py-2 flex justify-between items-center">
-          <span>${escaparHTML(e.descricao)}</span>
-          <div class="flex items-center gap-2">
-            <span class="font-semibold text-emerald-600 dark:text-emerald-400">${fmt(e.valor)}</span>
-            <button type="button" onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-          </div>
-        </li>
-      `).join('');
-    }
-
-    function renderizarDespesas() {
-      const filtradas = despesasAtuais.filter((d) => {
-        if (filtroDespesasStatus === 'abertas' && d.pago) return false;
-        if (filtroDespesasStatus === 'pagas' && !d.pago) return false;
-        if (buscaDespesasTexto) {
-          const alvo = `${d.descricao || ''} ${d.parcela_info || ''}`.toLowerCase();
-          if (!alvo.includes(buscaDespesasTexto)) return false;
-        }
-        return true;
-      });
-
-      document.getElementById('lista-despesas').innerHTML = filtradas.length
-        ? filtradas.map((d) => {
-            const emEdicao = editandoItem && editandoItem.tabela === 'despesas' && editandoItem.id === Number(d.id);
-            if (emEdicao) {
-              return `
-                <tr class="bg-blue-50/40 dark:bg-slate-800/60">
-                  <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600" /></td>
-                  <td class="p-2"><input id="edit-desc-despesas-${d.id}" type="text" value="${escaparHTML(d.descricao)}" class="w-full border dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 rounded text-xs" /></td>
-                  <td class="p-2"><input id="edit-parc-despesas-${d.id}" type="text" value="${escaparHTML(d.parcela_info || '')}" class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 rounded text-xs" /></td>
-                  <td class="p-2"><input id="edit-venc-despesas-${d.id}" type="date" value="${d.data_vencimento || ''}" class="border dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 rounded text-xs" /></td>
-                  <td class="p-2 text-right"><input id="edit-val-despesas-${d.id}" type="number" step="0.01" value="${Number(d.valor)}" class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 rounded text-xs text-right" /></td>
-                  <td class="p-2 text-right whitespace-nowrap">
-                    <button type="button" onclick="salvarEdicao('despesas', ${d.id})" class="bg-blue-600 text-white px-2 py-1 rounded text-xs mr-1">Salvar</button>
-                    <button type="button" onclick="cancelarEdicao()" class="text-xs text-slate-400">Cancelar</button>
-                  </td>
-                </tr>
-              `;
-            }
-            return `
-              <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 line-through' : ''}">
-                <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
-                <td class="p-2 font-medium">${escaparHTML(d.descricao)}</td>
-                <td class="p-2 text-xs">${escaparHTML(d.parcela_info || '-')}</td>
-                <td class="p-2 text-xs">${d.data_vencimento ? d.data_vencimento.split('-').reverse().join('/') : '-'}</td>
-                <td class="p-2 text-right font-semibold">${fmt(d.valor)}</td>
-                <td class="p-2 text-right whitespace-nowrap">
-                  <button type="button" onclick="iniciarEdicao('despesas', ${d.id})" class="text-xs text-blue-600 dark:text-blue-400 hover:underline mr-2">Editar</button>
-                  <button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-                </td>
-              </tr>
-            `;
-          }).join('')
-        : `<tr><td colspan="6" class="py-4 text-center text-slate-400">${despesasAtuais.length ? 'Nenhuma conta corresponde ao filtro/busca.' : 'Nenhuma despesa lançada neste mês.'}</td></tr>`;
-    }
-
-    function renderizarCarteira() {
-      const listaEl = document.getElementById('lista-carteira');
-      if (!listaEl) return;
-      listaEl.innerHTML = ajustesAtuais.length
-        ? ajustesAtuais.map((a) => {
-            const emEdicao = editandoItem && editandoItem.tabela === 'carteira_ajustes' && editandoItem.id === Number(a.id);
-            const valNum = Number(a.valor);
-            const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
-            if (emEdicao) {
-              return `
-                <li class="py-2 flex flex-wrap justify-between items-center gap-2">
-                  <input id="edit-desc-carteira_ajustes-${a.id}" type="text" value="${escaparHTML(a.descricao)}" class="flex-1 min-w-[120px] border dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 rounded text-xs" />
-                  <div class="flex items-center gap-1.5">
-                    <input id="edit-val-carteira_ajustes-${a.id}" type="number" step="0.01" value="${valNum}" class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 rounded text-xs text-right" />
-                    <button type="button" onclick="salvarEdicao('carteira_ajustes', ${a.id})" class="bg-indigo-600 text-white px-2 py-1 rounded text-xs">Salvar</button>
-                    <button type="button" onclick="cancelarEdicao()" class="text-xs text-slate-400">Cancelar</button>
-                  </div>
-                </li>
-              `;
-            }
-            return `
-              <li class="py-2 flex justify-between items-center gap-2">
-                <span>${escaparHTML(a.descricao)}</span>
-                <div class="flex items-center gap-2.5">
-                  <span class="font-semibold ${cor}">${fmt(valNum)}</span>
-                  <button type="button" onclick="iniciarEdicao('carteira_ajustes', ${a.id})" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Editar</button>
-                  <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-                </div>
-              </li>
-            `;
-          }).join('')
-        : `<li class="py-3 text-center text-slate-400">Sem ajustes manuais neste mês.</li>`;
-    }
-
-    function atualizarSeletorCofrinho() {
-      const sel = document.getElementById('cofre-mov-alvo');
-      if (!sel) return;
-      const anterior = sel.value;
-      if (!movimentosCofrinho.length) {
-        sel.innerHTML = '<option value="">Nenhum aporte disponível</option>';
-        return;
-      }
-      sel.innerHTML = movimentosCofrinho.map((c) => {
-        const calc = window.CofrinhoCDI.calcularItem(c, segundosExtrasCofrinho);
-        return `<option value="${c.id}">${escaparHTML(c.descricao)} (${fmt(calc.saldoAtual)} • ${calc.pctCdi}% CDI)</option>`;
-      }).join('');
-      if (anterior && movimentosCofrinho.some((c) => String(c.id) === String(anterior))) {
-        sel.value = anterior;
-      }
-    }
-
-    function previsualizarNovoAporteCdi() {
-      const elPrevia = document.getElementById('cofre-previa-diaria');
-      if (!elPrevia || !window.CofrinhoCDI) return;
-      const val = parseFloat(String(document.getElementById('cofre-val')?.value || '').replace(',', '.'));
-      const pct = parseFloat(String(document.getElementById('cofre-pct')?.value || '100').replace(',', '.'));
-      const dataIni = document.getElementById('cofre-data')?.value || hojeStr;
-      if (isNaN(val) || val <= 0 || isNaN(pct) || pct <= 0) {
-        elPrevia.innerText = '';
-        return;
-      }
-      const calc = window.CofrinhoCDI.calcularItem({
-        valor_inicial: val,
-        percentual_cdi: pct,
-        data_inicio: dataIni
-      }, 0, new Date(), pct);
-      const diariaMoeda = Number(calc.ganhoDiarioEstimado || 0).toLocaleString('pt-BR', {
-        style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4
-      });
-      const diariaPct = Number(calc.pctDiarioEstimado || 0).toLocaleString('pt-BR', {
-        minimumFractionDigits: 2, maximumFractionDigits: 2
-      });
-      elPrevia.innerText = `Estimativa diária (${pct}% CDI): +${diariaMoeda} (+${diariaPct}%)`;
-    }
-
-    async function salvarTaxaCdi() {
-      window.CofrinhoCDI.salvarTaxaAnual();
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, segundosExtrasCofrinho);
-      atualizarSeletorCofrinho();
-      previsualizarNovoAporteCdi();
-    }
-
-    async function addMovimentoCofrinho() {
-      const descricao = document.getElementById('cofre-desc').value.trim();
-      const valor_inicial = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
-      const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
-      const data_inicio = document.getElementById('cofre-data').value || hojeStr;
-      if (!descricao || isNaN(valor_inicial) || valor_inicial <= 0) return;
-
-      const { error } = await sb.from('cofrinho_movimentos').insert([{
-        descricao,
-        valor_inicial,
-        percentual_cdi: isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi,
-        data_inicio
-      }]);
-      if (error) {
-        document.getElementById('cofre-msg').innerText = 'Erro ao salvar no cofrinho: ' + error.message;
-        return;
-      }
-      document.getElementById('cofre-desc').value = '';
-      document.getElementById('cofre-val').value = '';
-      previsualizarNovoAporteCdi();
-      await carregarDados();
-    }
-
-    async function aplicarMovimentoCofrinhoExistente() {
-      const msgEl = document.getElementById('cofre-mov-msg');
-      if (msgEl) msgEl.innerText = '';
-      const sel = document.getElementById('cofre-mov-alvo');
-      const tipo = document.getElementById('cofre-mov-tipo').value;
-      const valor = parseFloat(String(document.getElementById('cofre-mov-val').value).replace(',', '.'));
-      const dataRef = document.getElementById('cofre-mov-data').value || hojeStr;
-
-      if (!sel || !sel.value || isNaN(valor) || valor <= 0) {
-        alert('Selecione um aporte e informe um valor maior que zero.');
-        return;
-      }
-
-      const item = movimentosCofrinho.find((c) => String(c.id) === String(sel.value));
-      if (!item) return;
-
-      const calc = window.CofrinhoCDI.calcularItem(item, 0, dataRef);
-      const novoPrincipal = tipo === 'resgate' ? calc.saldoAtual - valor : calc.saldoAtual + valor;
-      if (novoPrincipal < 0) {
-        alert(`Resgate maior que o saldo disponível na data (${fmt(calc.saldoAtual)}).`);
-        return;
-      }
-
-      const { error } = await sb.from('cofrinho_movimentos').update({
-        valor_inicial: Number(novoPrincipal.toFixed(6)),
-        data_inicio: dataRef
-      }).eq('id', item.id);
-
-      if (error) {
-        if (msgEl) msgEl.innerText = 'Erro ao registrar movimentação: ' + error.message;
-        return;
-      }
-
-      document.getElementById('cofre-mov-val').value = '';
-      if (msgEl) {
-        msgEl.innerText = tipo === 'resgate'
-          ? `Resgate de ${fmt(valor)} registrado.`
-          : `Aporte adicional de ${fmt(valor)} registrado.`;
-      }
-      await carregarDados();
-    }
-
-    async function salvarEdicaoCofrinho(id, payload) {
-      const { error } = await sb.from('cofrinho_movimentos').update(payload).eq('id', id);
-      if (error) {
-        alert('Erro ao atualizar aporte: ' + error.message);
-        return false;
-      }
-      await carregarDados();
-      return true;
-    }
-
-    function exportarCSVMes() {
-      const mes = document.getElementById('mes-filtro').value;
-      const linhas = ['tipo;descricao;parcela;vencimento;pago;valor'];
-      entradasAtuais.forEach((e) => linhas.push(`ganho;"${String(e.descricao).replace(/"/g, '""')}";;;sim;${Number(e.valor)}`));
-      despesasAtuais.forEach((d) => linhas.push(`despesa;"${String(d.descricao).replace(/"/g, '""')}";"${String(d.parcela_info || '').replace(/"/g, '""')}";${d.data_vencimento || ''};${d.pago ? 'sim' : 'nao'};${Number(d.valor)}`));
-      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `financeiro-${mes}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function exportarJSON() {
-      const mes = document.getElementById('mes-filtro').value;
-      const payload = { mes, entradas: entradasAtuais, despesas: despesasAtuais, carteira_ajustes: ajustesAtuais, cofrinho_movimentos: movimentosCofrinho };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup-financeiro-${mes}.json`;
+      a.download = `backup-financeiro-${mes || 'geral'}.json`;
       a.click();
       URL.revokeObjectURL(url);
+
+      setBackupStatus(
+        `Backup exportado (${payload.entradas.length} ganhos, ${payload.despesas.length} contas, ${payload.ajustes.length} ajustes, ${payload.cofrinho.length} movimentos no cofrinho).`
+      );
+    }
+
+    function abrirSeletorBackup() {
+      const input = document.getElementById('input-restaurar-json');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    async function restaurarBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      try {
+        const texto = await file.text();
+        const dados = JSON.parse(texto);
+
+        const entradasRaw = Array.isArray(dados.entradas) ? dados.entradas : [];
+        const despesasRaw = Array.isArray(dados.despesas) ? dados.despesas : [];
+        const ajustesRaw = Array.isArray(dados.ajustes)
+          ? dados.ajustes
+          : (Array.isArray(dados.carteira_ajustes) ? dados.carteira_ajustes : []);
+        const cofrinhoRaw = Array.isArray(dados.cofrinho)
+          ? dados.cofrinho
+          : (Array.isArray(dados.cofrinho_movimentos) ? dados.cofrinho_movimentos : []);
+
+        if (!entradasRaw.length && !despesasRaw.length && !ajustesRaw.length && !cofrinhoRaw.length) {
+          setBackupStatus('Arquivo JSON válido, mas sem registros para restaurar.', true);
+          return;
+        }
+
+        const mesFallback = document.getElementById('mes-filtro').value;
+
+        const entradasLimpa = entradasRaw
+          .filter((e) => e && e.descricao && !isNaN(Number(e.valor)))
+          .map((e) => ({
+            mes_referencia: e.mes_referencia || dados.mes_referencia || mesFallback,
+            descricao: String(e.descricao).trim(),
+            valor: Number(e.valor)
+          }));
+
+        const despesasLimpa = despesasRaw
+          .filter((d) => d && d.descricao && !isNaN(Number(d.valor)))
+          .map((d) => ({
+            mes_referencia: d.mes_referencia || dados.mes_referencia || mesFallback,
+            descricao: String(d.descricao).trim(),
+            valor: Number(d.valor),
+            parcela_info: d.parcela_info || null,
+            data_vencimento: d.data_vencimento || null,
+            pago: Boolean(d.pago),
+            data_pagamento: d.pago ? (d.data_pagamento || new Date().toISOString().slice(0, 10)) : null
+          }));
+
+        const ajustesLimpa = ajustesRaw
+          .filter((a) => a && a.descricao && !isNaN(Number(a.valor)))
+          .map((a) => ({
+            mes_referencia: a.mes_referencia || dados.mes_referencia || mesFallback,
+            descricao: String(a.descricao).trim(),
+            valor: Number(a.valor)
+          }));
+
+        const cofrinhoLimpa = cofrinhoRaw
+          .filter((c) => c && c.descricao && !isNaN(Number(c.valor_inicial ?? c.valor)))
+          .map((c) => ({
+            descricao: String(c.descricao).trim(),
+            valor_inicial: Number(c.valor_inicial ?? c.valor),
+            percentual_cdi: !isNaN(Number(c.percentual_cdi)) && Number(c.percentual_cdi) > 0
+              ? Number(c.percentual_cdi)
+              : 100,
+            data_inicio: c.data_inicio || new Date().toISOString().slice(0, 10)
+          }));
+
+        const confirmar = confirm(
+          `Restaurar ${entradasLimpa.length} ganho(s), ${despesasLimpa.length} conta(s), ${ajustesLimpa.length} ajuste(s) e ${cofrinhoLimpa.length} movimento(s) do cofrinho do arquivo "${file.name}"?`
+        );
+        if (!confirmar) {
+          setBackupStatus('Restauração cancelada.');
+          return;
+        }
+
+        setBackupStatus('Restaurando registros...');
+
+        if (entradasLimpa.length) {
+          const { error } = await sb.from('entradas').insert(entradasLimpa);
+          if (error) throw error;
+        }
+
+        if (despesasLimpa.length) {
+          const { error } = await sb.from('despesas').insert(despesasLimpa);
+          if (error) throw error;
+        }
+
+        if (ajustesLimpa.length) {
+          const { error } = await sb.from('carteira_ajustes').insert(ajustesLimpa);
+          if (error) {
+            const chave = `carteira_ajustes_${mesFallback || 'padrao'}`;
+            const atual = JSON.parse(localStorage.getItem(chave) || '[]');
+            const novos = ajustesLimpa.map((item, idx) => ({
+              id: Date.now() + idx,
+              ...item
+            }));
+            localStorage.setItem(chave, JSON.stringify([...atual, ...novos]));
+          }
+        }
+
+        if (cofrinhoLimpa.length) {
+          const { error } = await sb.from('cofrinho_movimentos').insert(cofrinhoLimpa);
+          if (error) throw error;
+        }
+
+        await carregarDados();
+        setBackupStatus(
+          `Restaurado: ${entradasLimpa.length} ganho(s), ${despesasLimpa.length} conta(s), ${ajustesLimpa.length} ajuste(s) e ${cofrinhoLimpa.length} movimento(s) no cofrinho.`
+        );
+      } catch (err) {
+        console.error(err);
+        setBackupStatus('Falha ao restaurar: verifique se o arquivo é um JSON de backup válido.', true);
+      }
     }
 
     async function carregarDados() {
@@ -979,113 +361,63 @@
       const { data: entradas } = await sb.from('entradas').select('*').eq('mes_referencia', mes).order('id');
       const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
 
-      entradasAtuais = entradas || [];
-      despesasAtuais = despesas || [];
-      ajustesAtuais = [];
-
-      const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
-      if (!resCart.error && Array.isArray(resCart.data)) {
-        ajustesAtuais = resCart.data;
-        document.getElementById('cart-msg').innerText = '';
-      } else {
-        ajustesAtuais = lerAjustesLocais(mes);
-        document.getElementById('cart-msg').innerText = resCart.error
-          ? 'Tabela carteira_ajustes não encontrada no Supabase: exibindo/salvando localmente neste navegador.'
-          : '';
-      }
-
-      movimentosCofrinho = [];
-      segundosExtrasCofrinho = 0;
-      const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
-      if (!resCofre.error && Array.isArray(resCofre.data)) {
-        movimentosCofrinho = resCofre.data;
-        document.getElementById('cofre-msg').innerText = '';
-      } else {
-        document.getElementById('cofre-msg').innerText = 'Crie a tabela cofrinho_movimentos no Supabase para salvar aportes.';
-      }
-
-      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
+      const totalGanhos = (entradas || []).reduce((s, i) => s + Number(i.valor), 0);
+      const totalDespesas = (despesas || []).reduce((s, i) => s + Number(i.valor), 0);
+      const totalPago = (despesas || []).filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
       const faltaPagar = totalDespesas - totalPago;
-      const totalAjustes = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const saldoCarteira = totalGanhos - totalPago + totalAjustes;
       const saldoLiquido = totalGanhos - totalDespesas;
 
       document.getElementById('card-ganhos').innerText = fmt(totalGanhos);
       document.getElementById('card-despesas').innerText = fmt(totalDespesas);
       document.getElementById('card-pendente').innerText = fmt(faltaPagar);
-      document.getElementById('card-carteira').innerText = fmt(saldoCarteira);
-      document.getElementById('card-saldo').innerText = `Previsto: ${fmt(saldoLiquido)}`;
+      document.getElementById('card-saldo').innerText = fmt(saldoLiquido);
 
-      const elCartSaldo = document.getElementById('cart-resumo-saldo');
-      const elCartGanhos = document.getElementById('cart-resumo-ganhos');
-      const elCartPago = document.getElementById('cart-resumo-pago');
-      const elCartAjustes = document.getElementById('cart-resumo-ajustes');
-      if (elCartSaldo) elCartSaldo.innerText = fmt(saldoCarteira);
-      if (elCartGanhos) elCartGanhos.innerText = fmt(totalGanhos);
-      if (elCartPago) elCartPago.innerText = fmt(totalPago);
-      if (elCartAjustes) elCartAjustes.innerText = fmt(totalAjustes);
+      document.getElementById('lista-entradas').innerHTML = (entradas || []).map(e => `
+        <li class="py-2 flex justify-between items-center">
+          <span>${e.descricao}</span>
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-emerald-600">${fmt(e.valor)}</span>
+            <button type="button" onclick="deletar('entradas', ${e.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+          </div>
+        </li>
+      `).join('');
 
-      renderizarEntradas();
-      renderizarDespesas();
-      renderizarCarteira();
-      atualizarSeletorCofrinho();
+      document.getElementById('lista-despesas').innerHTML = (despesas || []).map(d => `
+        <tr class="${d.pago ? 'bg-emerald-50/60 text-slate-400 line-through' : ''}">
+          <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
+          <td class="p-2 font-medium">${d.descricao}</td>
+          <td class="p-2 text-xs">${d.parcela_info || '-'}</td>
+          <td class="p-2 text-xs">${d.data_vencimento ? d.data_vencimento.split('-').reverse().join('/') : '-'}</td>
+          <td class="p-2 text-right font-semibold">${fmt(d.valor)}</td>
+          <td class="p-2 text-right"><button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button></td>
+        </tr>
+      `).join('');
 
-      window.CofrinhoCDI.renderizarLista(movimentosCofrinho, 0, {
-        onDelete: (id) => deletar('cofrinho_movimentos', id),
-        onSaveEdit: salvarEdicaoCofrinho
-      });
-
-      previsualizarNovoAporteCdi();
       atualizarGrafico(totalPago, faltaPagar, Math.max(0, saldoLiquido));
     }
 
-    async function addEntrada(origem = 'visao') {
+    async function addEntrada() {
       const mes_referencia = document.getElementById('mes-filtro').value;
-      const sufixo = origem === 'aba' ? '-aba' : '';
-      const descricao = document.getElementById(`ent-desc${sufixo}`).value;
-      const valor = parseFloat(document.getElementById(`ent-val${sufixo}`).value);
+      const descricao = document.getElementById('ent-desc').value;
+      const valor = parseFloat(document.getElementById('ent-val').value);
       if (!descricao || !valor) return;
       await sb.from('entradas').insert([{ mes_referencia, descricao, valor }]);
-      document.getElementById(`ent-desc${sufixo}`).value = '';
-      document.getElementById(`ent-val${sufixo}`).value = '';
+      document.getElementById('ent-desc').value = '';
+      document.getElementById('ent-val').value = '';
       carregarDados();
     }
 
-    async function addDespesa(origem = 'visao') {
+    async function addDespesa() {
       const mes_referencia = document.getElementById('mes-filtro').value;
-      const sufixo = origem === 'aba' ? '-aba' : '';
-      const descricao = document.getElementById(`desp-desc${sufixo}`).value;
-      const valor = parseFloat(document.getElementById(`desp-val${sufixo}`).value);
-      const parcela_info = document.getElementById(`desp-parc${sufixo}`).value;
-      const data_vencimento = document.getElementById(`desp-venc${sufixo}`).value || null;
+      const descricao = document.getElementById('desp-desc').value;
+      const valor = parseFloat(document.getElementById('desp-val').value);
+      const parcela_info = document.getElementById('desp-parc').value;
+      const data_vencimento = document.getElementById('desp-venc').value || null;
       if (!descricao || !valor) return;
       await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
-      document.getElementById(`desp-desc${sufixo}`).value = '';
-      document.getElementById(`desp-val${sufixo}`).value = '';
-      document.getElementById(`desp-parc${sufixo}`).value = '';
-      carregarDados();
-    }
-
-    async function addAjusteCarteira() {
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('cart-desc').value.trim();
-      const valor = parseFloat(String(document.getElementById('cart-val').value).replace(',', '.'));
-      if (!descricao || isNaN(valor)) return;
-      const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
-      if (error) {
-        const atual = lerAjustesLocais(mes_referencia);
-        atual.push({ id: Date.now(), mes_referencia, descricao, valor });
-        salvarAjustesLocais(mes_referencia, atual);
-        document.getElementById('cart-desc').value = '';
-        document.getElementById('cart-val').value = '';
-        document.getElementById('cart-msg').innerText = 'Salvo localmente (crie a tabela carteira_ajustes no Supabase para sincronizar na nuvem).';
-        carregarDados();
-        return;
-      }
-      document.getElementById('cart-desc').value = '';
-      document.getElementById('cart-val').value = '';
+      document.getElementById('desp-desc').value = '';
+      document.getElementById('desp-val').value = '';
+      document.getElementById('desp-parc').value = '';
       carregarDados();
     }
 
@@ -1099,18 +431,12 @@
 
     async function deletar(tabela, id) {
       if (!confirm('Excluir este lançamento?')) return;
-      const { error } = await sb.from(tabela).delete().eq('id', id);
-      if (error && tabela === 'carteira_ajustes') {
-        const mes = document.getElementById('mes-filtro').value;
-        const filtrados = lerAjustesLocais(mes).filter((item) => Number(item.id) !== Number(id));
-        salvarAjustesLocais(mes, filtrados);
-      }
+      await sb.from(tabela).delete().eq('id', id);
       carregarDados();
     }
 
     function atualizarGrafico(pago, pendente, livre) {
       const ctx = document.getElementById('grafico');
-      if (!ctx || ctx.offsetParent === null) return;
       if (chartInstance) chartInstance.destroy();
       chartInstance = new Chart(ctx, {
         type: 'doughnut',
