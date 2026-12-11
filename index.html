@@ -120,7 +120,7 @@
         🐷 Cofrinho (CDI)
       </button>
       <button id="nav-backup" type="button" onclick="navegarTela('backup')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-        💾 Backup & Exportar
+        💾 Backup &amp; Exportar
       </button>
     </div>
 
@@ -549,10 +549,10 @@
 
     function escaparHTML(valor) {
       return String(valor ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function baixarArquivo(conteudo, nomeArquivo, tipoMime) {
@@ -864,11 +864,29 @@
       window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
     }
 
+    async function salvarEdicaoCofrinho(id, payload) {
+      const { error } = await sb
+        .from('cofrinho_movimentos')
+        .update(payload)
+        .eq('id', id);
+
+      if (error) {
+        alert('Não foi possível atualizar o aporte: ' + error.message);
+        return false;
+      }
+
+      await carregarDados();
+      return true;
+    }
+
     function renderizarCofrinho() {
       window.CofrinhoCDI.renderizarLista(
         movimentosCofrinho,
         0,
-        (id) => deletar('cofrinho_movimentos', id),
+        {
+          onDelete: (id) => deletar('cofrinho_movimentos', id),
+          onSaveEdit: salvarEdicaoCofrinho
+        },
         saldoCarteiraAtual
       );
     }
@@ -1253,7 +1271,7 @@
                   <input
                     id="edit-desc-entradas-${e.id}"
                     type="text"
-                    value="${String(e.descricao).replace(/"/g, '"')}"
+                    value="${String(e.descricao).replace(/"/g, '&quot;')}"
                     onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
                     class="flex-1 min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                   />
@@ -1306,7 +1324,7 @@
                     <input
                       id="edit-desc-despesas-${d.id}"
                       type="text"
-                      value="${String(d.descricao).replace(/"/g, '"')}"
+                      value="${String(d.descricao).replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-full min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -1316,7 +1334,7 @@
                       id="edit-parc-despesas-${d.id}"
                       type="text"
                       placeholder="ex: 04 de 10"
-                      value="${String(d.parcela_info || '').replace(/"/g, '"')}"
+                      value="${String(d.parcela_info || '').replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
