@@ -166,7 +166,7 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
               <p class="text-xs text-slate-500 dark:text-slate-400">Já Pago no Mês</p>
               <p id="resumo-pago" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">R$ 0,00</p>
@@ -178,6 +178,10 @@
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
               <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Ao Vivo)</p>
               <button type="button" onclick="navegarTela('cofrinho')" id="resumo-cofrinho" class="text-lg font-bold text-teal-600 dark:text-teal-400 mt-0.5 hover:underline">R$ 0,0000</button>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Patrimônio (Carteira + Cofre)</p>
+              <p id="resumo-patrimonio" class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">R$ 0,00</p>
             </div>
           </div>
 
@@ -411,7 +415,6 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Exportar Excel -->
         <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm flex flex-col justify-between gap-4">
           <div>
             <h3 class="font-bold text-lg text-emerald-700 dark:text-emerald-400 mb-1">📊 Exportar Planilha (Excel)</h3>
@@ -424,7 +427,6 @@
           </button>
         </div>
 
-        <!-- Gerar Backup JSON -->
         <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm flex flex-col justify-between gap-4">
           <div>
             <h3 class="font-bold text-lg text-blue-700 dark:text-blue-400 mb-1">💾 Fazer Backup Completo (.json)</h3>
@@ -438,7 +440,6 @@
         </div>
       </div>
 
-      <!-- Restaurar Backup JSON -->
       <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm space-y-4">
         <div>
           <h3 class="font-bold text-lg text-amber-600 dark:text-amber-400 mb-1">♻️ Restaurar Backup (.json)</h3>
@@ -485,17 +486,24 @@
     let despesasAtuais = [];
     let ajustesAtuais = [];
     let movimentosCofrinho = [];
+    let saldoCarteiraAtual = 0;
     let editandoItem = null;
-    let puloSegundoCofrinho = 0;
 
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
+    function dataLocalDate(dt = new Date()) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function mesAtualSistema() {
-      return new Date().toISOString().slice(0, 7);
+      return dataLocalDate().slice(0, 7);
     }
 
     function hojeISO() {
-      return new Date().toISOString().slice(0, 10);
+      return dataLocalDate();
     }
 
     function dataPadraoParaMes(ym) {
@@ -525,10 +533,7 @@
       const ultimoDia = new Date(ano, mes - 1 + delta + 1, 0).getDate();
       const diaSeguro = Math.min(dia, ultimoDia);
       const dt = new Date(ano, mes - 1 + delta, diaSeguro);
-      const y = dt.getFullYear();
-      const m = String(dt.getMonth() + 1).padStart(2, '0');
-      const d = String(dt.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return dataLocalDate(dt);
     }
 
     function avancarParcela(parcelaInfo) {
@@ -569,7 +574,7 @@
       const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
       const faltaPagar = totalDespesas - totalPago;
       const totalAjustes = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const saldoRealCarteira = totalGanhos - totalPago + totalAjustes;
+      const valorCarteira = totalGanhos - totalPago + totalAjustes;
 
       const linhasGanhos = entradasAtuais.map(e => `
         <tr>
@@ -622,7 +627,7 @@
             <tr><td>Total Despesas</td><td>${totalDespesas.toFixed(2).replace('.', ',')}</td></tr>
             <tr><td>Já Pago</td><td>${totalPago.toFixed(2).replace('.', ',')}</td></tr>
             <tr><td>Falta Pagar</td><td>${faltaPagar.toFixed(2).replace('.', ',')}</td></tr>
-            <tr><td>Saldo Real na Carteira</td><td>${saldoRealCarteira.toFixed(2).replace('.', ',')}</td></tr>
+            <tr><td>Saldo Real na Carteira</td><td>${valorCarteira.toFixed(2).replace('.', ',')}</td></tr>
           </table>
           <br/>
           <h3>Ganhos (${escaparHTML(mes)})</h3>
@@ -684,6 +689,90 @@
       );
     }
 
+    function validarBackupJSON(dados) {
+      if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
+        throw new Error('O arquivo não contém um objeto JSON válido.');
+      }
+
+      const listas = ['entradas', 'despesas', 'carteira_ajustes', 'cofrinho_movimentos'];
+      const possuiAlgumaLista = listas.some((chave) => Array.isArray(dados[chave]));
+      if (!possuiAlgumaLista) {
+        throw new Error('O backup não contém listas de lançamentos reconhecidas.');
+      }
+
+      listas.forEach((chave) => {
+        if (typeof dados[chave] !== 'undefined' && !Array.isArray(dados[chave])) {
+          throw new Error(`O campo "${chave}" deve ser uma lista.`);
+        }
+      });
+
+      const validarMes = (m) => /^\d{4}-\d{2}$/.test(String(m || ''));
+
+      const entradasValidas = (dados.entradas || []).map((e, idx) => {
+        const valor = Number(e && e.valor);
+        if (!e || !String(e.descricao || '').trim() || !validarMes(e.mes_referencia) || !Number.isFinite(valor)) {
+          throw new Error(`Registro de ganho inválido na posição ${idx + 1}.`);
+        }
+        return {
+          mes_referencia: e.mes_referencia,
+          descricao: String(e.descricao).trim(),
+          valor,
+          data_recebimento: e.data_recebimento ? String(e.data_recebimento).slice(0, 10) : null
+        };
+      });
+
+      const despesasValidas = (dados.despesas || []).map((d, idx) => {
+        const valor = Number(d && d.valor);
+        if (!d || !String(d.descricao || '').trim() || !validarMes(d.mes_referencia) || !Number.isFinite(valor)) {
+          throw new Error(`Registro de despesa inválido na posição ${idx + 1}.`);
+        }
+        return {
+          mes_referencia: d.mes_referencia,
+          descricao: String(d.descricao).trim(),
+          categoria: d.categoria || null,
+          valor,
+          parcela_info: d.parcela_info || null,
+          data_vencimento: d.data_vencimento ? String(d.data_vencimento).slice(0, 10) : null,
+          pago: Boolean(d.pago),
+          data_pagamento: d.data_pagamento ? String(d.data_pagamento).slice(0, 10) : null
+        };
+      });
+
+      const ajustesValidos = (dados.carteira_ajustes || []).map((a, idx) => {
+        const valor = Number(a && a.valor);
+        if (!a || !String(a.descricao || '').trim() || !validarMes(a.mes_referencia) || !Number.isFinite(valor)) {
+          throw new Error(`Registro de ajuste de carteira inválido na posição ${idx + 1}.`);
+        }
+        return {
+          mes_referencia: a.mes_referencia,
+          descricao: String(a.descricao).trim(),
+          valor
+        };
+      });
+
+      const cofrinhoValido = (dados.cofrinho_movimentos || []).map((c, idx) => {
+        const valorInicial = Number(c && c.valor_inicial);
+        const pct = Number(c && c.percentual_cdi);
+        if (!c || !String(c.descricao || '').trim() || !Number.isFinite(valorInicial) || valorInicial <= 0) {
+          throw new Error(`Registro de cofrinho inválido na posição ${idx + 1}.`);
+        }
+        return {
+          descricao: String(c.descricao).trim(),
+          valor_inicial: valorInicial,
+          percentual_cdi: Number.isFinite(pct) && pct > 0 ? pct : 100,
+          data_inicio: c.data_inicio ? String(c.data_inicio).slice(0, 10) : hojeISO()
+        };
+      });
+
+      return {
+        entradas: entradasValidas,
+        despesas: despesasValidas,
+        carteira_ajustes: ajustesValidos,
+        cofrinho_movimentos: cofrinhoValido,
+        taxa_cdi_anual: dados.taxa_cdi_anual
+      };
+    }
+
     async function restaurarBackupJSON() {
       const inputFile = document.getElementById('arquivo-backup');
       const substituir = document.getElementById('substituir-backup').checked;
@@ -699,11 +788,8 @@
 
       try {
         const texto = await inputFile.files[0].text();
-        const dados = JSON.parse(texto);
-
-        if (!dados || typeof dados !== 'object') {
-          throw new Error('Arquivo JSON inválido.');
-        }
+        const bruto = JSON.parse(texto);
+        const dados = validarBackupJSON(bruto);
 
         const msgConfirm = substituir
           ? 'Isso irá APAGAR seus lançamentos atuais antes de restaurar os dados do backup. Deseja continuar?'
@@ -713,82 +799,49 @@
         statusEl.innerText = 'Restaurando dados...';
 
         const { data: { user } } = await sb.auth.getUser();
-        const uid = user ? user.id : undefined;
+        if (!user || !user.id) {
+          throw new Error('Sessão de usuário não encontrada para gravar com segurança.');
+        }
+        const uid = user.id;
 
         if (substituir) {
-          await sb.from('entradas').delete().neq('id', 0);
-          await sb.from('despesas').delete().neq('id', 0);
-          await sb.from('carteira_ajustes').delete().neq('id', 0);
-          await sb.from('cofrinho_movimentos').delete().neq('id', 0);
+          await sb.from('entradas').delete().eq('user_id', uid);
+          await sb.from('despesas').delete().eq('user_id', uid);
+          await sb.from('carteira_ajustes').delete().eq('user_id', uid);
+          await sb.from('cofrinho_movimentos').delete().eq('user_id', uid);
         }
 
-        if (Array.isArray(dados.entradas) && dados.entradas.length) {
-          const rowsEnt = dados.entradas.map(e => {
-            const r = {
-              mes_referencia: e.mes_referencia,
-              descricao: e.descricao,
-              valor: Number(e.valor) || 0
-            };
-            if (e.data_recebimento) r.data_recebimento = e.data_recebimento;
-            if (uid) r.user_id = uid;
-            return r;
-          });
+        if (dados.entradas.length) {
+          const rowsEnt = dados.entradas.map(e => ({ ...e, user_id: uid }));
           const { error } = await sb.from('entradas').insert(rowsEnt);
           if (error) throw error;
         }
 
-        if (Array.isArray(dados.despesas) && dados.despesas.length) {
-          const rowsDesp = dados.despesas.map(d => {
-            const r = {
-              mes_referencia: d.mes_referencia,
-              descricao: d.descricao,
-              categoria: d.categoria || null,
-              valor: Number(d.valor) || 0,
-              parcela_info: d.parcela_info || null,
-              data_vencimento: d.data_vencimento || null,
-              pago: Boolean(d.pago),
-              data_pagamento: d.data_pagamento || null
-            };
-            if (uid) r.user_id = uid;
-            return r;
-          });
+        if (dados.despesas.length) {
+          const rowsDesp = dados.despesas.map(d => ({ ...d, user_id: uid }));
           const { error } = await sb.from('despesas').insert(rowsDesp);
           if (error) throw error;
         }
 
-        if (Array.isArray(dados.carteira_ajustes) && dados.carteira_ajustes.length) {
-          const rowsCart = dados.carteira_ajustes.map(a => {
-            const r = {
-              mes_referencia: a.mes_referencia,
-              descricao: a.descricao,
-              valor: Number(a.valor) || 0
-            };
-            if (uid) r.user_id = uid;
-            return r;
-          });
+        if (dados.carteira_ajustes.length) {
+          const rowsCart = dados.carteira_ajustes.map(a => ({ ...a, user_id: uid }));
           await sb.from('carteira_ajustes').insert(rowsCart);
         }
 
-        if (Array.isArray(dados.cofrinho_movimentos) && dados.cofrinho_movimentos.length) {
-          const rowsCofre = dados.cofrinho_movimentos.map(c => {
-            const r = {
-              descricao: c.descricao,
-              valor_inicial: Number(c.valor_inicial) || 0,
-              percentual_cdi: Number(c.percentual_cdi) || 100,
-              data_inicio: c.data_inicio || hojeISO()
-            };
-            if (uid) r.user_id = uid;
-            return r;
-          });
+        if (dados.cofrinho_movimentos.length) {
+          const rowsCofre = dados.cofrinho_movimentos.map(c => ({ ...c, user_id: uid }));
           await sb.from('cofrinho_movimentos').insert(rowsCofre);
         }
 
         if (typeof dados.taxa_cdi_anual !== 'undefined') {
-          localStorage.setItem('taxa_cdi_anual', String(dados.taxa_cdi_anual));
-          const elTaxa = document.getElementById('taxa-cdi-anual');
-          if (elTaxa) {
-            elTaxa.value = String(dados.taxa_cdi_anual);
-            elTaxa.dataset.inicializado = '1';
+          const taxaNum = Number(dados.taxa_cdi_anual);
+          if (Number.isFinite(taxaNum) && taxaNum >= 0) {
+            localStorage.setItem('taxa_cdi_anual', String(taxaNum));
+            const elTaxa = document.getElementById('taxa-cdi-anual');
+            if (elTaxa) {
+              elTaxa.value = String(taxaNum);
+              elTaxa.dataset.inicializado = '1';
+            }
           }
         }
 
@@ -804,23 +857,24 @@
 
     function salvarTaxaCdi() {
       window.CofrinhoCDI.salvarTaxaAnual();
-      puloSegundoCofrinho = 0;
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, puloSegundoCofrinho);
+      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
     }
 
     function atualizarValoresCofrinhoVivo() {
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, puloSegundoCofrinho);
+      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
     }
 
     function renderizarCofrinho() {
-      window.CofrinhoCDI.renderizarLista(movimentosCofrinho, puloSegundoCofrinho, (id) => {
-        deletar('cofrinho_movimentos', id);
-      });
+      window.CofrinhoCDI.renderizarLista(
+        movimentosCofrinho,
+        0,
+        (id) => deletar('cofrinho_movimentos', id),
+        saldoCarteiraAtual
+      );
     }
 
     setInterval(() => {
       if (!movimentosCofrinho.length) return;
-      puloSegundoCofrinho += 1;
       atualizarValoresCofrinhoVivo();
     }, 1000);
 
@@ -1346,7 +1400,6 @@
       const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
       if (!resCofre.error && Array.isArray(resCofre.data)) {
         movimentosCofrinho = resCofre.data;
-        puloSegundoCofrinho = 0;
         if (document.getElementById('cofre-msg')) document.getElementById('cofre-msg').innerText = '';
       } else if (document.getElementById('cofre-msg')) {
         document.getElementById('cofre-msg').innerText = 'Crie a tabela cofrinho_movimentos no SQL Editor do Supabase para salvar seus depósitos.';
@@ -1360,6 +1413,7 @@
       const totalAjustesCarteira = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
 
       const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
+      saldoCarteiraAtual = valorRealCarteira;
       const disponivelAposPendencias = valorRealCarteira - faltaPagar;
 
       document.getElementById('card-ganhos').innerText = fmt(totalGanhos);
@@ -1584,7 +1638,7 @@
     async function togglePago(id, novoStatus) {
       await sb.from('despesas').update({
         pago: novoStatus,
-        data_pagamento: novoStatus ? new Date().toISOString().slice(0, 10) : null
+        data_pagamento: novoStatus ? hojeISO() : null
       }).eq('id', id);
       await carregarDados();
     }
