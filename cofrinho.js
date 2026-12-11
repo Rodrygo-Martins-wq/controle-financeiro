@@ -49,6 +49,8 @@ window.CofrinhoCDI = (() => {
   function diasUteisDecorridos(dataInicioISO, agora = new Date()) {
     if (!dataInicioISO) return 0;
     const [ano, mes, dia] = String(dataInicioISO).slice(0, 10).split('-').map(Number);
+    if (!ano || !mes || !dia) return 0;
+
     const inicio = new Date(ano, mes - 1, dia, 0, 0, 0, 0);
     if (inicio >= agora) return 0;
 
@@ -81,7 +83,6 @@ window.CofrinhoCDI = (() => {
     const principal = Number(item.valor_inicial) || 0;
     const diasUteis = diasUteisDecorridos(item.data_inicio, new Date());
 
-    // Capitalização composta padrão CDI (252 dias úteis/ano)
     const fatorDiario = Math.pow(1 + taxaEfetivaAno, 1 / 252);
     const saldoAtual = principal * Math.pow(fatorDiario, diasUteis);
     const rendimento = saldoAtual - principal;
@@ -96,7 +97,7 @@ window.CofrinhoCDI = (() => {
     };
   }
 
-  function atualizarValoresVivo(movimentos) {
+  function atualizarValoresVivo(movimentos, saldoCarteiraAtual = null) {
     let totalPrincipal = 0;
     let totalSaldo = 0;
     let totalGanhoDia = 0;
@@ -126,6 +127,7 @@ window.CofrinhoCDI = (() => {
     const elRitmo = document.getElementById('cofre-ritmo-dia');
     const elMedia = document.getElementById('cofre-media-pct');
     const elResumo = document.getElementById('resumo-cofrinho');
+    const elPatrimonio = document.getElementById('resumo-patrimonio');
 
     if (elVivo) elVivo.innerText = fmtVivo(totalSaldo);
     if (elPrincipal) elPrincipal.innerText = fmt(totalPrincipal);
@@ -133,9 +135,14 @@ window.CofrinhoCDI = (() => {
     if (elRitmo) elRitmo.innerText = `Ritmo: +${fmtVivo(totalGanhoDia)}/dia útil`;
     if (elMedia) elMedia.innerText = `Média: ${mediaPct}% do CDI (${getTaxaAnual().toFixed(2)}% a.a.)`;
     if (elResumo) elResumo.innerText = fmtVivo(totalSaldo);
+    if (elPatrimonio && typeof saldoCarteiraAtual === 'number' && !isNaN(saldoCarteiraAtual)) {
+      elPatrimonio.innerText = fmt(saldoCarteiraAtual + totalSaldo);
+    }
+
+    return totalSaldo;
   }
 
-  function renderizarLista(movimentos, _segundosExtras, onDelete) {
+  function renderizarLista(movimentos, _segundosExtras, onDelete, saldoCarteiraAtual = null) {
     const listaEl = document.getElementById('lista-cofrinho');
     if (!listaEl) return;
 
@@ -172,7 +179,7 @@ window.CofrinhoCDI = (() => {
       });
     }
 
-    atualizarValoresVivo(movimentos);
+    atualizarValoresVivo(movimentos, saldoCarteiraAtual);
   }
 
   return {
