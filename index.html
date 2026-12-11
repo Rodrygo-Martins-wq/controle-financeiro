@@ -342,7 +342,7 @@
               id="taxa-cdi-anual"
               type="number"
               step="0.01"
-              value="10.65"
+              value="100"
               onchange="salvarTaxaCdi()"
               class="w-20 bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold px-2 py-0.5 rounded border dark:border-slate-600 text-right"
             />
@@ -1034,6 +1034,10 @@
       document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
       document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
       document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
+
+      document.getElementById('carteira-valor-real').innerText = fmt(valorRealCarteira);
+      document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
+      document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
 
       document.getElementById('resumo-pago').innerText = fmt(totalPago);
       document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
