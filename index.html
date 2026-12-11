@@ -81,7 +81,7 @@
             Mês Atual
           </span>
         </div>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas e carteira</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas, carteira e cofrinho CDI</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
@@ -114,6 +114,9 @@
       </button>
       <button id="nav-carteira" type="button" onclick="navegarTela('carteira')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
         Carteira (Valor Real)
+      </button>
+      <button id="nav-cofrinho" type="button" onclick="navegarTela('cofrinho')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        🐷 Cofrinho (CDI)
       </button>
     </div>
 
@@ -169,8 +172,8 @@
               <p id="resumo-previsto" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">R$ 0,00</p>
             </div>
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Ajustes na Carteira</p>
-              <p id="resumo-ajustes" class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">R$ 0,00</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Ao Vivo)</p>
+              <button type="button" onclick="navegarTela('cofrinho')" id="resumo-cofrinho" class="text-lg font-bold text-teal-600 dark:text-teal-400 mt-0.5 hover:underline">R$ 0,0000</button>
             </div>
           </div>
 
@@ -181,8 +184,8 @@
             <button type="button" onclick="navegarTela('despesas')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
               + Gerenciar Contas
             </button>
-            <button type="button" onclick="navegarTela('carteira')" class="border dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 px-4 py-2 rounded-lg text-sm font-medium">
-              Abrir Carteira
+            <button type="button" onclick="navegarTela('cofrinho')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              🐷 Abrir Cofrinho CDI
             </button>
           </div>
         </div>
@@ -318,6 +321,75 @@
         </div>
       </div>
     </section>
+
+    <!-- TELA 5: COFRINHO (CDI) -->
+    <section id="tela-cofrinho" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Rendimento em % do CDI</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Acompanhe o saldo crescendo de acordo com a taxa do CDI e a % contratada</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-900 border dark:border-slate-700 px-3 py-2 rounded-lg">
+            <span>CDI Anual (%):</span>
+            <input
+              id="taxa-cdi-anual"
+              type="number"
+              step="0.01"
+              value="10.65"
+              onchange="salvarTaxaCdi()"
+              class="w-20 bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold px-2 py-0.5 rounded border dark:border-slate-600 text-right"
+            />
+          </label>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Atual no Cofrinho (Ao Vivo)</p>
+          <p id="cofre-saldo-vivo" class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">R$ 0,0000</p>
+          <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1">Ritmo estimado: +R$ 0,00/dia útil</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-slate-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Guardado (Principal)</p>
+          <p id="cofre-principal" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Soma dos valores depositados</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Rendimento Acumulado</p>
+          <p id="cofre-rendimento" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">+R$ 0,0000</p>
+          <p id="cofre-media-pct" class="text-[11px] text-slate-400 mt-1">Média: 100% do CDI</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-teal-600 dark:text-teal-400 mb-3">+ Novo Depósito no Cofrinho</h3>
+          <input id="cofre-desc" placeholder="Ex: Reserva de Emergência, Viagem" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="cofre-val" type="number" step="0.01" placeholder="Valor inicial (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div>
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">% do CDI</label>
+              <input id="cofre-pct" type="number" step="1" value="100" placeholder="Ex: 100, 110" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Data de início</label>
+              <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+          </div>
+          <button type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium">Guardar no Cofrinho</button>
+          <p id="cofre-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <h3 class="font-bold mb-3 dark:text-white">Seus Aportes Rendendo</h3>
+          <ul id="lista-cofrinho" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -332,12 +404,24 @@
     let telaAtual = 'visao';
     let entradasAtuais = [];
     let despesasAtuais = [];
-    let editandoItem = null; // { tabela: 'entradas' | 'despesas', id: number }
+    let movimentosCofrinho = [];
+    let editandoItem = null;
+    let puloSegundoCofrinho = 0;
 
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const fmtVivo = (v) => Number(v || 0).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4
+    });
 
     function mesAtualSistema() {
       return new Date().toISOString().slice(0, 7);
+    }
+
+    function hojeISO() {
+      return new Date().toISOString().slice(0, 10);
     }
 
     function somarMeses(ym, delta) {
@@ -370,6 +454,123 @@
       const prox = String(atual + 1).padStart(match[1].length, '0');
       return `${prox} de ${match[2]}`;
     }
+
+    function getTaxaCdiAnual() {
+      const el = document.getElementById('taxa-cdi-anual');
+      const salvo = localStorage.getItem('taxa_cdi_anual');
+      if (el && !el.dataset.inicializado && salvo) {
+        el.value = salvo;
+        el.dataset.inicializado = '1';
+      }
+      const val = parseFloat(el ? el.value : (salvo || '10.65'));
+      return isNaN(val) ? 10.65 : Math.max(0, val);
+    }
+
+    function salvarTaxaCdi() {
+      const el = document.getElementById('taxa-cdi-anual');
+      if (!el) return;
+      const val = parseFloat(el.value);
+      if (!isNaN(val) && val >= 0) {
+        localStorage.setItem('taxa_cdi_anual', String(val));
+      }
+      puloSegundoCofrinho = 0;
+      atualizarValoresCofrinhoVivo();
+    }
+
+    function diasUteisEntre(dataInicioISO, dataFim = new Date()) {
+      if (!dataInicioISO) return 0;
+      const [ano, mes, dia] = dataInicioISO.split('-').map(Number);
+      const inicio = new Date(ano, mes - 1, dia, 0, 0, 0);
+      if (inicio >= dataFim) return 0;
+
+      let diasUteis = 0;
+      const cursor = new Date(inicio);
+      const fimDia = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate(), 0, 0, 0);
+
+      while (cursor < fimDia) {
+        const diaSemana = cursor.getDay();
+        if (diaSemana !== 0 && diaSemana !== 6) {
+          diasUteis += 1;
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+
+      const hojeDiaSemana = dataFim.getDay();
+      if (hojeDiaSemana !== 0 && hojeDiaSemana !== 6) {
+        const inicioHoje = new Date(dataFim.getFullYear(), dataFim.getMonth(), dataFim.getDate(), 0, 0, 0);
+        const fracaoDia = Math.max(0, Math.min(1, (dataFim - inicioHoje) / 86400000));
+        diasUteis += fracaoDia;
+      }
+
+      return diasUteis;
+    }
+
+    function calcularItemCofrinho(item, segundosExtras = 0) {
+      const cdiAnual = getTaxaCdiAnual() / 100;
+      const pctCdi = (Number(item.percentual_cdi) || 100) / 100;
+      const taxaEfetivaAno = cdiAnual * pctCdi;
+      const principal = Number(item.valor_inicial) || 0;
+      const diasUteis = diasUteisEntre(item.data_inicio, new Date());
+
+      const saldoBase = principal * Math.pow(1 + taxaEfetivaAno, diasUteis / 252);
+      const ganhoPorSegundo = (saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1)) / 86400;
+      const saldoAtual = saldoBase + (ganhoPorSegundo * segundosExtras);
+      const rendimento = saldoAtual - principal;
+      const ganhoDiarioEstimado = saldoBase * (Math.pow(1 + taxaEfetivaAno, 1 / 252) - 1);
+
+      return {
+        principal,
+        saldoAtual,
+        rendimento,
+        ganhoDiarioEstimado,
+        pctCdi: Number(item.percentual_cdi) || 100
+      };
+    }
+
+    function atualizarValoresCofrinhoVivo() {
+      let totalPrincipal = 0;
+      let totalSaldo = 0;
+      let totalGanhoDia = 0;
+      let somaPct = 0;
+
+      movimentosCofrinho.forEach((item) => {
+        const calc = calcularItemCofrinho(item, puloSegundoCofrinho);
+        totalPrincipal += calc.principal;
+        totalSaldo += calc.saldoAtual;
+        totalGanhoDia += calc.ganhoDiarioEstimado;
+        somaPct += calc.pctCdi;
+
+        const elSaldoItem = document.getElementById(`cofre-item-saldo-${item.id}`);
+        const elRendItem = document.getElementById(`cofre-item-rend-${item.id}`);
+        if (elSaldoItem) elSaldoItem.innerText = fmtVivo(calc.saldoAtual);
+        if (elRendItem) {
+          elRendItem.innerText = `${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}`;
+        }
+      });
+
+      const totalRendimento = totalSaldo - totalPrincipal;
+      const mediaPct = movimentosCofrinho.length ? (somaPct / movimentosCofrinho.length).toFixed(0) : 100;
+
+      const elVivo = document.getElementById('cofre-saldo-vivo');
+      const elPrincipal = document.getElementById('cofre-principal');
+      const elRend = document.getElementById('cofre-rendimento');
+      const elRitmo = document.getElementById('cofre-ritmo-dia');
+      const elMedia = document.getElementById('cofre-media-pct');
+      const elResumo = document.getElementById('resumo-cofrinho');
+
+      if (elVivo) elVivo.innerText = fmtVivo(totalSaldo);
+      if (elPrincipal) elPrincipal.innerText = fmt(totalPrincipal);
+      if (elRend) elRend.innerText = `${totalRendimento >= 0 ? '+' : ''}${fmtVivo(totalRendimento)}`;
+      if (elRitmo) elRitmo.innerText = `Ritmo: +${fmtVivo(totalGanhoDia)}/dia útil`;
+      if (elMedia) elMedia.innerText = `Média: ${mediaPct}% do CDI (${getTaxaCdiAnual().toFixed(2)}% a.a.)`;
+      if (elResumo) elResumo.innerText = fmtVivo(totalSaldo);
+    }
+
+    setInterval(() => {
+      if (!movimentosCofrinho.length) return;
+      puloSegundoCofrinho += 1;
+      atualizarValoresCofrinhoVivo();
+    }, 1000);
 
     function atualizarIndicadorPeriodo(ym) {
       const badge = document.getElementById('badge-periodo');
@@ -427,7 +628,7 @@
 
     function navegarTela(tela) {
       telaAtual = tela;
-      const telas = ['visao', 'ganhos', 'despesas', 'carteira'];
+      const telas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho'];
       telas.forEach((t) => {
         const sec = document.getElementById(`tela-${t}`);
         const btn = document.getElementById(`nav-${t}`);
@@ -441,6 +642,12 @@
       });
       if (tela === 'visao') {
         atualizarGrafico(...ultimosDadosGrafico);
+      }
+      if (tela === 'cofrinho') {
+        const dataInput = document.getElementById('cofre-data');
+        if (dataInput && !dataInput.value) dataInput.value = hojeISO();
+        getTaxaCdiAnual();
+        atualizarValoresCofrinhoVivo();
       }
     }
 
@@ -516,6 +723,9 @@
     }
 
     document.getElementById('mes-filtro').value = mesAtualSistema();
+    if (document.getElementById('cofre-data')) {
+      document.getElementById('cofre-data').value = hojeISO();
+    }
 
     sb.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -642,6 +852,7 @@
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('reset-password-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
+      getTaxaCdiAnual();
       navegarTela(telaAtual);
       carregarDados();
     }
@@ -698,6 +909,37 @@
 
       editandoItem = null;
       await carregarDados();
+    }
+
+    function renderizarCofrinho() {
+      const listaEl = document.getElementById('lista-cofrinho');
+      if (!listaEl) return;
+
+      listaEl.innerHTML = movimentosCofrinho.length
+        ? movimentosCofrinho.map((item) => {
+            const calc = calcularItemCofrinho(item, puloSegundoCofrinho);
+            const dataFmt = item.data_inicio ? item.data_inicio.split('-').reverse().join('/') : '-';
+            return `
+              <li class="py-3 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <p class="font-semibold text-slate-800 dark:text-white">${item.descricao}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Inicial: ${fmt(item.valor_inicial)} • <strong>${calc.pctCdi}% do CDI</strong> • Desde ${dataFmt}
+                  </p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="text-right tabular-nums">
+                    <p id="cofre-item-saldo-${item.id}" class="font-bold text-teal-600 dark:text-teal-400">${fmtVivo(calc.saldoAtual)}</p>
+                    <p id="cofre-item-rend-${item.id}" class="text-[11px] text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}</p>
+                  </div>
+                  <button type="button" onclick="deletar('cofrinho_movimentos', ${item.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<li class="py-4 text-center text-slate-400">Nenhum valor guardado no cofrinho ainda. Faça seu primeiro depósito ao lado.</li>`;
+
+      atualizarValoresCofrinhoVivo();
     }
 
     function renderizarListas() {
@@ -830,6 +1072,15 @@
         document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
       }
 
+      const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
+      if (!resCofre.error && Array.isArray(resCofre.data)) {
+        movimentosCofrinho = resCofre.data;
+        puloSegundoCofrinho = 0;
+        if (document.getElementById('cofre-msg')) document.getElementById('cofre-msg').innerText = '';
+      } else if (document.getElementById('cofre-msg')) {
+        document.getElementById('cofre-msg').innerText = 'Crie a tabela cofrinho_movimentos no SQL Editor do Supabase para salvar seus depósitos.';
+      }
+
       const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
       const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
       const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
@@ -849,13 +1100,9 @@
 
       document.getElementById('resumo-pago').innerText = fmt(totalPago);
       document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
-      document.getElementById('resumo-ajustes').innerText = fmt(totalAjustesCarteira);
-
-      document.getElementById('carteira-valor-real').innerText = fmt(valorRealCarteira);
-      document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
-      document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
 
       renderizarListas();
+      renderizarCofrinho();
 
       document.getElementById('lista-carteira').innerHTML = ajustes.length
         ? ajustes.map(a => {
@@ -874,6 +1121,36 @@
         : `<li class="py-4 text-center text-slate-400">Sem ajustes manuais neste mês. O saldo real reflete Ganhos menos Contas Pagas.</li>`;
 
       atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
+    }
+
+    async function addMovimentoCofrinho() {
+      const descricao = document.getElementById('cofre-desc').value.trim();
+      const valor_inicial = parseFloat(document.getElementById('cofre-val').value);
+      const percentual_cdi = parseFloat(document.getElementById('cofre-pct').value);
+      const data_inicio = document.getElementById('cofre-data').value || hojeISO();
+
+      if (!descricao || isNaN(valor_inicial) || valor_inicial <= 0) {
+        alert('Preencha a descrição e um valor inicial maior que zero.');
+        return;
+      }
+
+      const pctSeguro = isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi;
+      const { error } = await sb.from('cofrinho_movimentos').insert([{
+        descricao,
+        valor_inicial,
+        percentual_cdi: pctSeguro,
+        data_inicio
+      }]);
+
+      if (error) {
+        document.getElementById('cofre-msg').innerText = 'Erro ao salvar no cofrinho. Verifique se a tabela cofrinho_movimentos existe no Supabase.';
+        return;
+      }
+
+      document.getElementById('cofre-desc').value = '';
+      document.getElementById('cofre-val').value = '';
+      document.getElementById('cofre-pct').value = '100';
+      carregarDados();
     }
 
     async function copiarGanhosProximoMes() {
