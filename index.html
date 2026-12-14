@@ -246,12 +246,28 @@
 
     <!-- TELA 3: DESPESAS / CONTAS E CARTÕES -->
     <section id="tela-despesas" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
           <p class="text-sm text-slate-500 dark:text-slate-400">Edite descrição, parcela, vencimento ou valor direto na linha</p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-800 text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Ganhos:</span>
+            <span id="desp-meta-ganhos" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-800 text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Total Contas:</span>
+            <span id="desp-total-mes" class="font-bold text-blue-600 dark:text-blue-400">R$ 0,00</span>
+          </div>
+          <button
+            type="button"
+            onclick="preencherDiferencaParaIgualarGanhos()"
+            title="Clique para preencher o valor que falta para igualar aos ganhos"
+            class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
+          >
+            <span id="desp-dif-ganhos">Falta R$ 0,00 p/ igualar</span>
+          </button>
           <button type="button" onclick="copiarDespesasProximoMes()" class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
             Copiar contas para próximo mês
           </button>
@@ -698,6 +714,27 @@
             .map((m) => `<option value="${m.id}">Cofre: ${m.descricao}</option>`)
             .join('');
         if (valorAtual) selectDestino.value = valorAtual;
+      }
+    }
+
+    function preencherDiferencaParaIgualarGanhos() {
+      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+      const diferenca = Number((totalGanhos - totalDespesas).toFixed(2));
+      const valInput = document.getElementById('desp-val');
+      const descInput = document.getElementById('desp-desc');
+
+      if (diferenca <= 0) {
+        alert('O total de contas já é igual ou maior que o total de ganhos deste mês.');
+        return;
+      }
+
+      if (valInput) {
+        valInput.value = diferenca.toFixed(2);
+        valInput.focus();
+      }
+      if (descInput && !descInput.value.trim()) {
+        descInput.value = 'Reserva / Ajuste do Mês';
       }
     }
 
@@ -1560,6 +1597,23 @@
       document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
       document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
       document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
+
+      const elDespMetaGanhos = document.getElementById('desp-meta-ganhos');
+      const elDespTotalMes = document.getElementById('desp-total-mes');
+      const elDespDifGanhos = document.getElementById('desp-dif-ganhos');
+      const diferencaGanhos = Number((totalGanhos - totalDespesas).toFixed(2));
+
+      if (elDespMetaGanhos) elDespMetaGanhos.innerText = fmt(totalGanhos);
+      if (elDespTotalMes) elDespTotalMes.innerText = fmt(totalDespesas);
+      if (elDespDifGanhos) {
+        if (diferencaGanhos > 0) {
+          elDespDifGanhos.innerText = `Falta ${fmt(diferencaGanhos)} p/ igualar`;
+        } else if (diferencaGanhos < 0) {
+          elDespDifGanhos.innerText = `Excede ${fmt(Math.abs(diferencaGanhos))} dos ganhos`;
+        } else {
+          elDespDifGanhos.innerText = 'Igual aos ganhos (R$ 0,00)';
+        }
+      }
 
       document.getElementById('carteira-valor-real').innerText = fmt(valorRealCarteira);
       document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
