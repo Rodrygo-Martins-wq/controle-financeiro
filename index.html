@@ -246,19 +246,15 @@
 
     <!-- TELA 3: DESPESAS / CONTAS E CARTÕES -->
     <section id="tela-despesas" class="hidden space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Edite descrição, parcela, vencimento ou valor direto na linha</p>
+          <h2 class="text-xl font-bold text-blue-700 dark:text-blue-400">Contas e Cartões do Mês</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Lance contas ou gastos, marque como pago e clique em Editar quando precisar ajustar</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-800 text-xs">
             <span class="text-slate-500 dark:text-slate-400">Ganhos:</span>
             <span id="desp-meta-ganhos" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
-          </div>
-          <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border dark:border-slate-800 text-xs">
-            <span class="text-slate-500 dark:text-slate-400">Total Contas:</span>
-            <span id="desp-total-mes" class="font-bold text-blue-600 dark:text-blue-400">R$ 0,00</span>
           </div>
           <button
             type="button"
@@ -275,35 +271,25 @@
         </div>
       </div>
 
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-        <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3">
-          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
-          <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
-          <input id="desp-parc" placeholder="Parcela (ex: 04 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Gasto</h3>
+          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay, Mercado" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="desp-parc" placeholder="Parcela (ex: 04 de 10)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="mb-3">
+            <label for="desp-venc" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Data de vencimento / gasto</label>
+            <input id="desp-venc" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          </div>
+          <button type="button" onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
-          <input id="desp-venc" type="date" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
-          <button type="button" onclick="addDespesa()" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
-        </div>
-      </div>
 
-      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-        <h3 class="font-bold mb-3 text-slate-800 dark:text-white">Lançamentos do Mês (Clique para marcar como Pago ou Editar)</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400">
-              <tr>
-                <th class="p-2">Pago</th>
-                <th class="p-2">Descrição</th>
-                <th class="p-2">Parcela</th>
-                <th class="p-2">Vencimento</th>
-                <th class="p-2 text-right">Valor</th>
-                <th class="p-2 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="lista-despesas" class="divide-y dark:divide-slate-800"></tbody>
-          </table>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold dark:text-white">Lançamentos de Contas e Gastos</h3>
+            <span id="desp-total-mes" class="font-bold text-blue-600 dark:text-blue-400">R$ 0,00</span>
+          </div>
+          <ul id="lista-despesas" class="divide-y dark:divide-slate-800 text-sm"></ul>
         </div>
       </div>
     </section>
@@ -1055,6 +1041,8 @@
       document.getElementById('mes-filtro').value = ym;
       const entData = document.getElementById('ent-data');
       if (entData) entData.value = dataPadraoParaMes(ym);
+      const despVenc = document.getElementById('desp-venc');
+      if (despVenc) despVenc.value = dataPadraoParaMes(ym);
       carregarDados();
     }
 
@@ -1111,6 +1099,12 @@
         const entData = document.getElementById('ent-data');
         if (entData && !entData.value) {
           entData.value = dataPadraoParaMes(document.getElementById('mes-filtro').value);
+        }
+      }
+      if (tela === 'despesas') {
+        const despVenc = document.getElementById('desp-venc');
+        if (despVenc && !despVenc.value) {
+          despVenc.value = dataPadraoParaMes(document.getElementById('mes-filtro').value);
         }
       }
       if (tela === 'carteira') {
@@ -1203,6 +1197,9 @@
     document.getElementById('mes-filtro').value = mesAtualSistema();
     if (document.getElementById('ent-data')) {
       document.getElementById('ent-data').value = hojeISO();
+    }
+    if (document.getElementById('desp-venc')) {
+      document.getElementById('desp-venc').value = hojeISO();
     }
     if (document.getElementById('gasto-cart-data')) {
       document.getElementById('gasto-cart-data').value = hojeISO();
@@ -1472,30 +1469,29 @@
       document.getElementById('lista-despesas').innerHTML = despesasAtuais.length
         ? despesasAtuais.map(d => {
             const emEdicao = editandoItem && editandoItem.tabela === 'despesas' && editandoItem.id === d.id;
+            const vencFmt = formatarDataBR(d.data_vencimento);
             if (emEdicao) {
               return `
-                <tr class="bg-blue-50/40 dark:bg-slate-800/60">
-                  <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
-                  <td class="p-2">
+                <li class="py-2.5 flex flex-wrap justify-between items-center gap-2">
+                  <div class="flex items-center gap-2 flex-1 min-w-[150px]">
+                    <input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
                     <input
                       id="edit-desc-despesas-${d.id}"
                       type="text"
                       value="${String(d.descricao).replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
-                      class="w-full min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                      class="flex-1 min-w-[120px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
-                  </td>
-                  <td class="p-2">
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <input
                       id="edit-parc-despesas-${d.id}"
                       type="text"
                       placeholder="ex: 04 de 10"
                       value="${String(d.parcela_info || '').replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
-                      class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                      class="w-20 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
-                  </td>
-                  <td class="p-2">
                     <input
                       id="edit-venc-despesas-${d.id}"
                       type="date"
@@ -1503,39 +1499,37 @@
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
-                  </td>
-                  <td class="p-2 text-right">
                     <input
                       id="edit-val-despesas-${d.id}"
                       type="number"
                       step="0.01"
                       value="${Number(d.valor)}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
-                      class="w-28 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs text-right"
+                      class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs text-right"
                     />
-                  </td>
-                  <td class="p-2 text-right whitespace-nowrap">
-                    <button type="button" onclick="salvarEdicao('despesas', ${d.id})" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-medium mr-1">Salvar</button>
+                    <button type="button" onclick="salvarEdicao('despesas', ${d.id})" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs font-medium">Salvar</button>
                     <button type="button" onclick="cancelarEdicao()" class="text-xs text-slate-400 hover:text-slate-600 px-1">Cancelar</button>
-                  </td>
-                </tr>
+                  </div>
+                </li>
               `;
             }
             return `
-              <tr class="${d.pago ? 'bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-400 dark:text-slate-500' : ''}">
-                <td class="p-2"><input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" /></td>
-                <td class="p-2 font-medium ${d.pago ? 'line-through' : ''}">${d.descricao}</td>
-                <td class="p-2 text-xs ${d.pago ? 'line-through' : ''}">${d.parcela_info || '-'}</td>
-                <td class="p-2 text-xs ${d.pago ? 'line-through' : ''}">${formatarDataBR(d.data_vencimento) || '-'}</td>
-                <td class="p-2 text-right font-semibold ${d.pago ? 'line-through' : ''}">${fmt(d.valor)}</td>
-                <td class="p-2 text-right whitespace-nowrap">
-                  <button type="button" onclick="iniciarEdicao('despesas', ${d.id})" class="text-xs text-blue-600 dark:text-blue-400 hover:underline mr-2">Editar</button>
+              <li class="py-2.5 flex justify-between items-center gap-2 ${d.pago ? 'text-slate-400 dark:text-slate-500' : ''}">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+                  <span class="font-medium ${d.pago ? 'line-through' : ''}">${d.descricao}</span>
+                  ${d.parcela_info ? `<span class="text-xs text-slate-500 dark:text-slate-400 ${d.pago ? 'line-through' : ''}">• ${d.parcela_info}</span>` : ''}
+                  ${vencFmt ? `<span class="text-xs text-slate-500 dark:text-slate-400 ${d.pago ? 'line-through' : ''}">• Venc. ${vencFmt}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="font-semibold ${d.pago ? 'line-through text-slate-400 dark:text-slate-500' : 'text-blue-600 dark:text-blue-400'}">${fmt(d.valor)}</span>
+                  <button type="button" onclick="iniciarEdicao('despesas', ${d.id})" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Editar</button>
                   <button type="button" onclick="deletar('despesas', ${d.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-                </td>
-              </tr>
+                </div>
+              </li>
             `;
           }).join('')
-        : `<tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhuma despesa lançada neste mês.</td></tr>`;
+        : `<li class="py-4 text-center text-slate-400">Nenhuma conta ou gasto lançado neste mês.</li>`;
     }
 
     async function carregarDados() {
