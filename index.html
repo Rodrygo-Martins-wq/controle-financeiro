@@ -17,8 +17,8 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="cofrinho.js"></script>
-  <script src="bkp.js"></script>
+  <script src="cofrinho.js?v=20261214-2"></script>
+  <script src="bkp.js?v=20261214-2"></script>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
 
@@ -540,7 +540,7 @@
         <div>
           <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Simulação em % do CDI</h2>
           <p class="text-sm text-slate-500 dark:text-slate-400">
-            Simulação estimada por dias úteis (252/ano) descontando feriados nacionais/sem pregão, sem IR, IOF ou taxas bancárias.
+            Simulação estimada por dias úteis (252/ano), sem ajuste automático de feriados, IR, IOF ou taxas bancárias.
           </p>
         </div>
         <div class="flex items-center gap-3">
@@ -684,6 +684,7 @@
           <input
             id="arquivo-backup"
             type="file"
+            onchange="restaurarBackupJSON()"
             accept=".json,application/json"
             class="block text-sm text-slate-600 dark:text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-200 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
           />
@@ -759,10 +760,8 @@
         ? lista.map((r) => ({ user_id: uid, ...r }))
         : lista;
 
-      let res = await sb.from(tabela).insert(payloadComUid).select('id');
-      if (res.error && uid && String(res.error.message || '').includes('user_id')) {
-        res = await sb.from(tabela).insert(lista).select('id');
-      }
+      // Não repetir a inserção sem user_id: isso poderia criar registros sem proprietário.
+      const res = await sb.from(tabela).insert(payloadComUid).select('id');
 
       if (!res.error && (!Array.isArray(res.data) || res.data.length !== lista.length)) {
         return {
@@ -956,7 +955,10 @@
 
     async function exportarExcel() {
       await executarComEstado('Gerando relatório.', async () => {
-        window.BackupJSON.exportarExcel({
+        if (!window.BackupJSON || typeof window.BackupJSON.exportarExcel !== 'function') {
+          throw new Error('O arquivo bkp.js carregado está desatualizado. Publique a versão mais recente de bkp.js junto com index.html e atualize a página sem usar o cache (Ctrl + F5).');
+        }
+        const resultado = window.BackupJSON.exportarExcel({
           mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
           entradas: entradasAtuais,
           despesas: despesasAtuais,
@@ -964,35 +966,43 @@
           cofrinho: movimentosCofrinho,
           calcularCofrinhoItem: (c) => window.CofrinhoCDI.calcularItem(c)
         });
+        if (!resultado) throw new Error('Não foi possível gerar a planilha.');
         notificar('sucesso', 'Planilha Excel exportada.');
       }, 'btn-exportar-excel');
     }
 
     async function fazerBackupJSON() {
       if (!sb) return;
-      await executarComEstado('Gerando relatório.', async () => {
+      await executarComEstado('Gerando backup completo.', async () => {
         await window.BackupJSON.fazerBackupJSON({
           sb,
-          mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
-          entradasFallback: entradasAtuais,
-          despesasFallback: despesasAtuais,
-          ajustesFallback: ajustesAtuais,
-          cofrinhoFallback: movimentosCofrinho,
           taxaCdiAtual: window.CofrinhoCDI.getTaxaAnual()
         });
-        notificar('sucesso', 'Backup JSON gerado com sucesso.');
+        notificar('sucesso', 'Backup completo gerado com sucesso.');
       }, 'btn-backup-json');
     }
 
     async function restaurarBackupJSON() {
       if (!sb) return;
-      await executarComEstado('Analisando prévia.', async () => {
-        await window.BackupJSON.restaurarBackupJSON({
-          sb,
-          mesFallback: document.getElementById('mes-filtro').value || mesAtualSistema(),
-          onAfterAction: carregarDados
-        });
-      }, 'btn-restaurar-backup');
+      const input = document.getElementById('arquivo-backup');
+      if (!input || !input.files || !input.files.length) {
+        if (input) input.click();
+        return;
+      }
+      try {
+        await executarComEstado('Validando e restaurando backup.', async () => {
+          await window.BackupJSON.restaurarBackupJSON({
+            sb,
+            file: input.files[0],
+            mesFallback: document.getElementById('mes-filtro').value || mesAtualSistema(),
+            ignorarDuplicatas: document.getElementById('ignorar-duplicatas-backup')?.checked !== false,
+            substituirExistentes: document.getElementById('substituir-backup')?.checked === true,
+            onAfterAction: () => carregarDados(false)
+          });
+        }, 'btn-restaurar-backup');
+      } finally {
+        input.value = '';
+      }
     }
 
     function salvarTaxaCdi() {
@@ -1120,9 +1130,9 @@
     }
 
     async function sincronizarCarteiraComCofrinho(descricao, valorPositivo, isResgate, mesRef) {
-      if (!sb) return false;
+      if (!sb) return { ok: false, id: null };
       const chk = document.getElementById('cofre-sync-carteira');
-      if (!chk || !chk.checked) return true;
+      if (!chk || !chk.checked) return { ok: true, id: null };
 
       const mes = mesRef || document.getElementById('mes-filtro').value || mesAtualSistema();
       const valorAjuste = isResgate
@@ -1132,7 +1142,7 @@
         ? `Resgate Cofrinho: ${descricao}`
         : `Cofrinho: ${descricao}`;
 
-      const { error } = await inserirComUsuario('carteira_ajustes', {
+      const { data, error } = await inserirComUsuario('carteira_ajustes', {
         mes_referencia: mes,
         descricao: descAjuste,
         valor: valorAjuste
@@ -1140,6 +1150,16 @@
 
       if (error) {
         notificar('erro', 'Não foi possível salvar o ajuste na carteira.');
+        return { ok: false, id: null };
+      }
+      return { ok: true, id: Array.isArray(data) ? data[0]?.id ?? null : null };
+    }
+
+    async function reverterAjusteCarteiraCofrinho(id) {
+      if (!id) return true;
+      const { error } = await sb.from('carteira_ajustes').delete().eq('id', id).select('id');
+      if (error) {
+        notificar('erro', 'Atenção: não foi possível reverter automaticamente o ajuste da carteira. Confira os saldos antes de continuar.');
         return false;
       }
       return true;
@@ -2165,9 +2185,7 @@
             .from('entradas')
             .select('*')
             .eq('mes_referencia', mes);
-          if (uid && !String(resEntradas.error.message || '').includes('user_id')) {
-            qFallback = qFallback.eq('user_id', uid);
-          }
+          if (uid) qFallback = qFallback.eq('user_id', uid);
           resEntradas = await qFallback.order('id', { ascending: true });
         }
 
@@ -2310,6 +2328,14 @@
             ? Number(Math.max(0, calc.saldoAtual - valorBruto).toFixed(4))
             : Number((calc.saldoAtual + valorBruto).toFixed(4));
 
+          const ajusteCarteira = await sincronizarCarteiraComCofrinho(
+            descricao || itemExistente.descricao,
+            valorBruto,
+            isResgate,
+            document.getElementById('mes-filtro').value
+          );
+          if (!ajusteCarteira.ok) return;
+
           if (isResgate && novoPrincipal < 0.01) {
             const confirmado = await confirmarAcao(
               `O saldo restante ficará zerado. Deseja encerrar "${itemExistente.descricao}"?`,
@@ -2324,6 +2350,7 @@
               .select('id');
 
             if (error || !Array.isArray(delData) || delData.length === 0) {
+              await reverterAjusteCarteiraCofrinho(ajusteCarteira.id);
               notificar('erro', 'Não foi possível encerrar o aporte no cofrinho.');
               return;
             }
@@ -2339,17 +2366,11 @@
               .select('id');
 
             if (error || !Array.isArray(updData) || updData.length === 0) {
+              await reverterAjusteCarteiraCofrinho(ajusteCarteira.id);
               notificar('erro', 'Não foi possível salvar a movimentação no cofrinho.');
               return;
             }
           }
-
-          await sincronizarCarteiraComCofrinho(
-            descricao || itemExistente.descricao,
-            valorBruto,
-            isResgate,
-            document.getElementById('mes-filtro').value
-          );
 
           cancelarSelecaoCofrinho();
           notificar('sucesso', isResgate ? 'Resgate registrado no cofrinho.' : 'Aporte salvo no cofrinho.');
@@ -2363,8 +2384,19 @@
         }
 
         const isResgate = tipoMovCofrinho === 'resgate';
-        const valor_inicial = isResgate ? -Math.abs(valorBruto) : Math.abs(valorBruto);
-        const pctSeguro = isResgate ? 0 : (isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi);
+        if (isResgate) {
+          notificar('atencao', 'Para resgatar, selecione primeiro um aporte na lista do cofrinho.');
+          return;
+        }
+        const valor_inicial = Math.abs(valorBruto);
+        const pctSeguro = isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi;
+        const ajusteCarteira = await sincronizarCarteiraComCofrinho(
+          descricao,
+          valorBruto,
+          false,
+          document.getElementById('mes-filtro').value
+        );
+        if (!ajusteCarteira.ok) return;
 
         const { error } = await inserirComUsuario('cofrinho_movimentos', {
           descricao,
@@ -2374,16 +2406,10 @@
         });
 
         if (error) {
-          notificar('erro', 'Não foi possível salvar.');
+          await reverterAjusteCarteiraCofrinho(ajusteCarteira.id);
+          notificar('erro', 'Não foi possível salvar o aporte no cofrinho.');
           return;
         }
-
-        await sincronizarCarteiraComCofrinho(
-          descricao,
-          valorBruto,
-          isResgate,
-          document.getElementById('mes-filtro').value
-        );
 
         cancelarSelecaoCofrinho();
         notificar('sucesso', isResgate ? 'Resgate registrado.' : 'Aporte salvo no cofrinho.');
