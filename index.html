@@ -297,7 +297,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira — Valor Real</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas, ajustes e transferências com o cofrinho</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas, gastos lançados, ajustes e cofrinho</p>
         </div>
         <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
       </div>
@@ -324,6 +324,26 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-2.5">
+            <h3 class="font-semibold text-rose-600 dark:text-rose-400">💳 Registrar Gasto Saindo da Carteira</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Envia automaticamente para <strong>Contas e Cartões</strong> com descrição, valor e data, reduzindo o Saldo Real da Carteira.
+            </p>
+            <input id="gasto-cart-desc" placeholder="Ex: Mercado, Farmácia, Combustível" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="gasto-cart-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+              <input id="gasto-cart-data" type="date" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+              <input id="gasto-cart-pago" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded" />
+              <span>Marcar como pago agora (desconta do Saldo Real imediatamente)</span>
+            </label>
+            <button type="button" onclick="registrarGastoDaCarteira()" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+              Lançar Gasto e Enviar para Contas
+            </button>
+            <p id="gasto-cart-msg" class="text-xs text-emerald-600 dark:text-emerald-400"></p>
+          </div>
+
           <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-2.5">
             <h3 class="font-semibold text-teal-600 dark:text-teal-400">🐷 Transferir da Carteira para o Cofrinho</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -681,6 +701,65 @@
       }
     }
 
+    async function registrarGastoDaCarteira() {
+      if (!sb) return;
+      const descInput = document.getElementById('gasto-cart-desc');
+      const valInput = document.getElementById('gasto-cart-val');
+      const dataInput = document.getElementById('gasto-cart-data');
+      const pagoInput = document.getElementById('gasto-cart-pago');
+      const msgEl = document.getElementById('gasto-cart-msg');
+
+      const descricao = descInput ? descInput.value.trim() : '';
+      const valorBruto = parseFloat(String(valInput ? valInput.value : '').replace(',', '.'));
+      const dataGasto = (dataInput && dataInput.value) ? dataInput.value : hojeISO();
+      const pago = pagoInput ? Boolean(pagoInput.checked) : true;
+      const mesReferencia = String(dataGasto).slice(0, 7) || document.getElementById('mes-filtro').value || mesAtualSistema();
+
+      if (!descricao) {
+        alert('Informe a descrição do gasto.');
+        return;
+      }
+      if (isNaN(valorBruto) || valorBruto <= 0) {
+        alert('Digite um valor maior que zero.');
+        return;
+      }
+
+      if (pago && valorBruto > saldoCarteiraAtual + 0.0001) {
+        alert(`Saldo insuficiente na carteira (${fmt(saldoCarteiraAtual)}).`);
+        return;
+      }
+
+      if (msgEl) msgEl.innerText = '';
+
+      const { error } = await sb.from('despesas').insert([{
+        mes_referencia: mesReferencia,
+        descricao,
+        valor: Math.abs(valorBruto),
+        parcela_info: null,
+        data_vencimento: dataGasto,
+        pago,
+        data_pagamento: pago ? dataGasto : null
+      }]);
+
+      if (error) {
+        if (msgEl) msgEl.innerText = 'Erro ao lançar gasto em Contas e Cartões: ' + error.message;
+        return;
+      }
+
+      if (descInput) descInput.value = '';
+      if (valInput) valInput.value = '';
+      if (dataInput) dataInput.value = hojeISO();
+      if (msgEl) {
+        msgEl.innerText = `Gasto de ${fmt(valorBruto)} enviado para Contas e Cartões (${formatarDataBR(dataGasto)}).`;
+      }
+
+      if (document.getElementById('mes-filtro').value !== mesReferencia) {
+        irParaMes(mesReferencia);
+      } else {
+        await carregarDados();
+      }
+    }
+
     async function sincronizarCarteiraComCofrinho(descricao, valorPositivo, isResgate, mesRef) {
       if (!sb) return false;
       const chk = document.getElementById('cofre-sync-carteira');
@@ -998,6 +1077,8 @@
         }
       }
       if (tela === 'carteira') {
+        const gastoData = document.getElementById('gasto-cart-data');
+        if (gastoData && !gastoData.value) gastoData.value = hojeISO();
         atualizarIndicadorCarteiraCofrinho();
       }
       if (tela === 'cofrinho') {
@@ -1085,6 +1166,9 @@
     document.getElementById('mes-filtro').value = mesAtualSistema();
     if (document.getElementById('ent-data')) {
       document.getElementById('ent-data').value = hojeISO();
+    }
+    if (document.getElementById('gasto-cart-data')) {
+      document.getElementById('gasto-cart-data').value = hojeISO();
     }
     if (document.getElementById('cofre-data')) {
       document.getElementById('cofre-data').value = hojeISO();
@@ -1306,7 +1390,7 @@
                   <input
                     id="edit-desc-entradas-${e.id}"
                     type="text"
-                    value="${String(e.descricao).replace(/"/g, '"')}"
+                    value="${String(e.descricao).replace(/"/g, '&quot;')}"
                     onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
                     class="flex-1 min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                   />
@@ -1359,7 +1443,7 @@
                     <input
                       id="edit-desc-despesas-${d.id}"
                       type="text"
-                      value="${String(d.descricao).replace(/"/g, '"')}"
+                      value="${String(d.descricao).replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-full min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -1369,7 +1453,7 @@
                       id="edit-parc-despesas-${d.id}"
                       type="text"
                       placeholder="ex: 04 de 10"
-                      value="${String(d.parcela_info || '').replace(/"/g, '"')}"
+                      value="${String(d.parcela_info || '').replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
