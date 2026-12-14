@@ -668,7 +668,7 @@
         <div>
           <h3 class="font-bold text-lg text-amber-600 dark:text-amber-400 mb-1">♻️ Restaurar Backup (.json)</h3>
           <p class="text-sm text-slate-500 dark:text-slate-400">
-            Selecione um arquivo <code>.json</code> gerado anteriormente para reimportar seus lançamentos para o Supabase.
+            Selecione um arquivo <code>.json</code> para gerar prévia, detectar duplicidades e restaurar com validação.
           </p>
         </div>
 
@@ -681,14 +681,19 @@
           />
 
           <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="ignorar-duplicatas-backup" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+            <span>Ignorar lançamentos duplicados automaticamente</span>
+          </label>
+
+          <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
             <input id="substituir-backup" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
             <span>Apagar lançamentos atuais antes de restaurar (substituição completa)</span>
           </label>
         </div>
 
         <div class="flex items-center gap-3">
-          <button id="btn-restaurar-backup" type="button" data-loading-text="Carregando informações..." onclick="restaurarBackupJSON()" class="bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
-            Restaurar Backup
+          <button id="btn-restaurar-backup" type="button" data-loading-text="Analisando prévia..." onclick="restaurarBackupJSON()" class="bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Gerar Prévia / Restaurar
           </button>
           <p id="backup-status" class="text-sm font-medium text-slate-600 dark:text-slate-300"></p>
         </div>
@@ -733,7 +738,8 @@
     async function obterUsuarioId() {
       if (usuarioAtualId) return usuarioAtualId;
       if (!sb) return null;
-      const { data } = await sb.auth.getSession();
+      const { data, error } = await sb.auth.getSession();
+      if (error) return null;
       usuarioAtualId = data?.session?.user?.id || null;
       return usuarioAtualId;
     }
@@ -745,10 +751,18 @@
         ? lista.map((r) => ({ user_id: uid, ...r }))
         : lista;
 
-      const res = await sb.from(tabela).insert(payloadComUid);
+      let res = await sb.from(tabela).insert(payloadComUid).select('id');
       if (res.error && uid && String(res.error.message || '').includes('user_id')) {
-        return sb.from(tabela).insert(lista);
+        res = await sb.from(tabela).insert(lista).select('id');
       }
+
+      if (!res.error && (!Array.isArray(res.data) || res.data.length !== lista.length)) {
+        return {
+          data: res.data || [],
+          error: new Error('A operação não confirmou a gravação de todos os registros.')
+        };
+      }
+
       return res;
     }
 
@@ -964,12 +978,12 @@
 
     async function restaurarBackupJSON() {
       if (!sb) return;
-      await executarComEstado('Carregando informações.', async () => {
+      await executarComEstado('Analisando prévia.', async () => {
         await window.BackupJSON.restaurarBackupJSON({
           sb,
-          onAfterRestore: carregarDados
+          mesFallback: document.getElementById('mes-filtro').value || mesAtualSistema(),
+          onAfterAction: carregarDados
         });
-        notificar('sucesso', 'Backup restaurado.');
       }, 'btn-restaurar-backup');
     }
 
@@ -1154,11 +1168,13 @@
 
         if (msgEl) msgEl.innerText = '';
 
-        const { error: errCarteira } = await inserirComUsuario('carteira_ajustes', {
+        const { data: cartData, error: errCarteira } = await inserirComUsuario('carteira_ajustes', {
           mes_referencia: mes,
           descricao: `Transferência p/ Cofrinho: ${descricao}`,
           valor: -Math.abs(valorBruto)
         });
+
+        const ajusteId = Array.isArray(cartData) && cartData[0]?.id ? cartData[0].id : null;
 
         if (errCarteira) {
           notificar('erro', 'Não foi possível salvar.');
@@ -1166,19 +1182,24 @@
         }
 
         if (itemAlvo) {
+          const principalAnterior = Number(itemAlvo.valor_inicial || 0);
+          const dataAnterior = itemAlvo.data_inicio;
+          const descAnterior = itemAlvo.descricao;
           const calc = window.CofrinhoCDI.calcularItem(itemAlvo);
           const novoPrincipal = Number((calc.saldoAtual + valorBruto).toFixed(4));
-          const { error: errCofre } = await sb
+          const { data: updData, error: errCofre } = await sb
             .from('cofrinho_movimentos')
             .update({
               descricao: descricao || itemAlvo.descricao,
               valor_inicial: novoPrincipal,
               data_inicio: hojeISO()
             })
-            .eq('id', itemAlvo.id);
+            .eq('id', itemAlvo.id)
+            .select('id');
 
-          if (errCofre) {
-            notificar('erro', 'Não foi possível salvar.');
+          if (errCofre || !Array.isArray(updData) || updData.length === 0) {
+            if (ajusteId) await sb.from('carteira_ajustes').delete().eq('id', ajusteId);
+            notificar('erro', 'Não foi possível salvar no cofrinho.');
             await carregarDados(false);
             return;
           }
@@ -1192,7 +1213,8 @@
           });
 
           if (errCofre) {
-            notificar('erro', 'Não foi possível salvar.');
+            if (ajusteId) await sb.from('carteira_ajustes').delete().eq('id', ajusteId);
+            notificar('erro', 'Não foi possível salvar no cofrinho.');
             await carregarDados(false);
             return;
           }
@@ -1764,18 +1786,17 @@
           payload.data_vencimento = vencInput && vencInput.value ? vencInput.value : null;
         }
 
-        let { error } = await sb.from(tabela).update(payload).eq('id', id);
+        let res = await sb.from(tabela).update(payload).eq('id', id).select('id');
 
-        if (error && tabela === 'entradas' && String(error.message || '').includes('data_recebimento')) {
-          const resFallback = await sb.from(tabela).update({
+        if (res.error && tabela === 'entradas' && String(res.error.message || '').includes('data_recebimento')) {
+          res = await sb.from(tabela).update({
             descricao: novaDescricao,
             valor: novoValor
-          }).eq('id', id);
-          error = resFallback.error;
+          }).eq('id', id).select('id');
         }
 
-        if (error) {
-          notificar('erro', 'Não foi possível salvar.');
+        if (res.error || !Array.isArray(res.data) || res.data.length === 0) {
+          notificar('erro', 'Não foi possível salvar a alteração.');
           return;
         }
 
@@ -2280,23 +2301,29 @@
             );
             if (!confirmado) return;
 
-            const { error } = await sb.from('cofrinho_movimentos').delete().eq('id', itemExistente.id);
-            if (error) {
-              notificar('erro', 'Não foi possível salvar.');
+            const { data: delData, error } = await sb
+              .from('cofrinho_movimentos')
+              .delete()
+              .eq('id', itemExistente.id)
+              .select('id');
+
+            if (error || !Array.isArray(delData) || delData.length === 0) {
+              notificar('erro', 'Não foi possível encerrar o aporte no cofrinho.');
               return;
             }
           } else {
-            const { error } = await sb
+            const { data: updData, error } = await sb
               .from('cofrinho_movimentos')
               .update({
                 descricao: descricao || itemExistente.descricao,
                 valor_inicial: novoPrincipal,
                 data_inicio: dataMov
               })
-              .eq('id', itemExistente.id);
+              .eq('id', itemExistente.id)
+              .select('id');
 
-            if (error) {
-              notificar('erro', 'Não foi possível salvar.');
+            if (error || !Array.isArray(updData) || updData.length === 0) {
+              notificar('erro', 'Não foi possível salvar a movimentação no cofrinho.');
               return;
             }
           }
@@ -2563,12 +2590,17 @@
     async function togglePago(id, novoStatus) {
       if (!sb) return;
       await executarComEstado('Salvando lançamento.', async () => {
-        const { error } = await sb.from('despesas').update({
-          pago: novoStatus,
-          data_pagamento: novoStatus ? hojeISO() : null
-        }).eq('id', id);
-        if (error) {
-          notificar('erro', 'Não foi possível salvar.');
+        const { data, error } = await sb
+          .from('despesas')
+          .update({
+            pago: novoStatus,
+            data_pagamento: novoStatus ? hojeISO() : null
+          })
+          .eq('id', id)
+          .select('id');
+
+        if (error || !Array.isArray(data) || data.length === 0) {
+          notificar('erro', 'Não foi possível atualizar o status da conta.');
           return;
         }
         notificar('sucesso', novoStatus ? 'Conta marcada como paga.' : 'Conta marcada como pendente.');
@@ -2585,8 +2617,13 @@
       if (!confirmado) return;
 
       await executarComEstado('Salvando lançamento.', async () => {
-        const { error } = await sb.from(tabela).delete().eq('id', id);
-        if (error) {
+        const { data, error } = await sb
+          .from(tabela)
+          .delete()
+          .eq('id', id)
+          .select('id');
+
+        if (error || !Array.isArray(data) || data.length === 0) {
           notificar('erro', 'Não foi possível excluir o lançamento.');
           return;
         }
