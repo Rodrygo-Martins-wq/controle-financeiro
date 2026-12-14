@@ -13,10 +13,10 @@ window.BackupJSON = (() => {
 
   function escaparHTML(valor) {
     return String(valor ?? '')
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function formatarDataBR(dataISO) {
