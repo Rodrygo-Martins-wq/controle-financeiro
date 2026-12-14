@@ -1,7 +1,544 @@
-<script>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle Financeiro Pessoal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="cofrinho.js"></script>
+  <script src="bkp.js"></script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
+
+  <!-- TELA DE LOGIN / CADASTRO / RECUPERAÇÃO -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
+      <div class="flex justify-between items-center mb-5">
+        <h1 id="auth-titulo" class="text-2xl font-bold text-slate-800 dark:text-white">Controle Financeiro</h1>
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors">
+          🌙 Escuro
+        </button>
+      </div>
+
+      <div id="auth-tabs" class="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg mb-4 text-xs font-medium">
+        <button id="tab-login" type="button" onclick="setModoAuth('login')" class="py-1.5 rounded-md bg-white dark:bg-slate-900 text-slate-800 dark:text-white shadow-sm">Entrar</button>
+        <button id="tab-signup" type="button" onclick="setModoAuth('signup')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Criar conta</button>
+        <button id="tab-forgot" type="button" onclick="setModoAuth('forgot')" class="py-1.5 rounded-md text-slate-600 dark:text-slate-300">Esqueci</button>
+      </div>
+
+      <input id="email" type="email" placeholder="Seu e-mail" onkeydown="if(event.key==='Enter') submitAuth();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
+      <input id="password" type="password" placeholder="Sua senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') submitAuth();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
+
+      <button id="btn-auth-submit" type="button" onclick="submitAuth()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+        Entrar
+      </button>
+
+      <p id="login-error" class="text-red-500 dark:text-red-400 text-sm mt-3 text-center"></p>
+      <p id="login-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- TELA DE NOVA SENHA -->
+  <div id="reset-password-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
+      <div class="flex justify-between items-center mb-5">
+        <h1 class="text-xl font-bold text-slate-800 dark:text-white">Definir Nova Senha</h1>
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors">
+          🌙 Escuro
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Digite sua nova senha para acessar o painel.</p>
+      <input id="new-password" type="password" placeholder="Nova senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') salvarNovaSenha();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
+      <input id="confirm-password" type="password" placeholder="Confirme a nova senha" onkeydown="if(event.key==='Enter') salvarNovaSenha();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
+
+      <button type="button" onclick="salvarNovaSenha()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+        Salvar nova senha
+      </button>
+
+      <button type="button" onclick="voltarParaLogin()" class="w-full mt-3 text-xs text-slate-500 dark:text-slate-400 hover:underline">
+        Voltar para o login
+      </button>
+
+      <p id="reset-error" class="text-red-500 dark:text-red-400 text-sm mt-3 text-center"></p>
+      <p id="reset-info" class="text-emerald-600 dark:text-emerald-400 text-sm mt-3 text-center"></p>
+    </div>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div id="app-screen" class="hidden max-w-6xl mx-auto p-4 md:p-8">
+    <!-- Cabeçalho -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
+          <span id="badge-periodo" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+            Mês Atual
+          </span>
+        </div>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Controle mensal, lançamentos futuros, parcelas, carteira e cofrinho CDI</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="alternarTema()" class="btn-tema-sync border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
+          🌙 Tema Escuro
+        </button>
+        <button type="button" onclick="ajustarMes(-1)" title="Mês anterior" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 py-2 rounded-lg text-sm font-medium">
+          ◀
+        </button>
+        <input type="month" id="mes-filtro" onchange="carregarDados()" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg font-medium" />
+        <button type="button" onclick="ajustarMes(1)" title="Próximo mês" class="border dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-2.5 py-2 rounded-lg text-sm font-medium">
+          ▶
+        </button>
+        <button type="button" onclick="irParaMes('2027-01')" class="border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 px-3 py-2 rounded-lg text-xs font-semibold transition-colors">
+          Ir para Jan/2027
+        </button>
+        <button type="button" onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline ml-1">Sair</button>
+      </div>
+    </div>
+
+    <!-- Navegação entre Telas -->
+    <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <button id="nav-visao" type="button" onclick="navegarTela('visao')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors">
+        Visão Geral
+      </button>
+      <button id="nav-ganhos" type="button" onclick="navegarTela('ganhos')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Ganhos (Ativo)
+      </button>
+      <button id="nav-despesas" type="button" onclick="navegarTela('despesas')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Contas e Cartões
+      </button>
+      <button id="nav-carteira" type="button" onclick="navegarTela('carteira')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        Carteira (Valor Real)
+      </button>
+      <button id="nav-cofrinho" type="button" onclick="navegarTela('cofrinho')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        🐷 Cofrinho (CDI)
+      </button>
+      <button id="nav-backup" type="button" onclick="navegarTela('backup')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+        💾 Backup & Exportar
+      </button>
+    </div>
+
+    <!-- TELA 1: VISÃO GERAL -->
+    <section id="tela-visao" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button type="button" onclick="navegarTela('ganhos')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 hover:ring-2 hover:ring-emerald-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Ganhos (Ativo) →</p>
+          <p id="card-ganhos" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Clique para gerenciar ou editar ganhos</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-blue-500 hover:ring-2 hover:ring-blue-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Despesas Mês →</p>
+          <p id="card-despesas" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Clique para ver ou editar contas</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('despesas')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500 hover:ring-2 hover:ring-amber-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar →</p>
+          <p id="card-pendente" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Contas ainda não marcadas como pagas</p>
+        </button>
+
+        <button type="button" onclick="navegarTela('carteira')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500 hover:ring-2 hover:ring-indigo-500/40 transition-all">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Real na Carteira →</p>
+          <p id="card-carteira-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
+          <p id="card-saldo-previsto-sub" class="text-[11px] text-slate-400 mt-1">Previsto: R$ 0,00</p>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-1 flex flex-col items-center justify-center">
+          <h2 class="font-semibold mb-3 self-start dark:text-white">Resumo do Mês</h2>
+          <div class="w-56 h-56"><canvas id="grafico"></canvas></div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 flex flex-col justify-between gap-4">
+          <div>
+            <h2 class="font-bold text-lg dark:text-white mb-1">Resumo Rápido do Período</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Clique em <strong>Editar</strong> em qualquer ganho ou conta para alterar descrição, data, parcela, vencimento ou valor diretamente.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Já Pago no Mês</p>
+              <p id="resumo-pago" class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Saldo Líquido Previsto</p>
+              <p id="resumo-previsto" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Ao Vivo)</p>
+              <button type="button" onclick="navegarTela('cofrinho')" id="resumo-cofrinho" class="text-lg font-bold text-teal-600 dark:text-teal-400 mt-0.5 hover:underline">R$ 0,0000</button>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+              <p class="text-xs text-slate-500 dark:text-slate-400">Patrimônio (Carteira + Cofre)</p>
+              <p id="resumo-patrimonio" class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">R$ 0,00</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3">
+            <button type="button" onclick="navegarTela('ganhos')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              + Gerenciar Ganhos
+            </button>
+            <button type="button" onclick="navegarTela('despesas')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              + Gerenciar Contas
+            </button>
+            <button type="button" onclick="navegarTela('cofrinho')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
+              🐷 Abrir Cofrinho CDI
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 2: GANHOS (ATIVO) -->
+    <section id="tela-ganhos" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-emerald-700 dark:text-emerald-400">Ganhos do Mês (Ativo)</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Informe o dia em que recebeu (ex: salário) e clique em Editar quando precisar ajustar</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="copiarGanhosProximoMes()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Copiar ganhos para próximo mês
+          </button>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-3">+ Novo Ganho</h3>
+          <input id="ent-desc" placeholder="Ex: Salário, V.T, Triênio" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="ent-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="mb-3">
+            <label for="ent-data" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Data em que recebeu</label>
+            <input id="ent-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          </div>
+          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Ganho</button>
+          <p id="ent-msg" class="text-xs text-amber-600 dark:text-amber-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold dark:text-white">Lançamentos de Ganhos</h3>
+            <span id="total-ganhos-tela" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
+          </div>
+          <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 3: DESPESAS / CONTAS E CARTÕES -->
+    <section id="tela-despesas" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold dark:text-white">Contas e Cartões</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Edite descrição, parcela, vencimento ou valor direto na linha</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="copiarDespesasProximoMes()" class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            Copiar contas para próximo mês
+          </button>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Cartão</h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3">
+          <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
+          <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+          <input id="desp-parc" placeholder="Parcela (ex: 04 de 10)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <input id="desp-venc" type="date" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm md:col-span-2" />
+          <button type="button" onclick="addDespesa()" class="md:col-span-2 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+        <h3 class="font-bold mb-3 text-slate-800 dark:text-white">Lançamentos do Mês (Clique para marcar como Pago ou Editar)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="p-2">Pago</th>
+                <th class="p-2">Descrição</th>
+                <th class="p-2">Parcela</th>
+                <th class="p-2">Vencimento</th>
+                <th class="p-2 text-right">Valor</th>
+                <th class="p-2 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="lista-despesas" class="divide-y dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 4: CARTEIRA (VALOR REAL) -->
+    <section id="tela-carteira" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira — Valor Real</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas, ajustes e transferências ao cofrinho</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Valor Real na Carteira</p>
+          <p id="carteira-valor-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Ganhos - Contas Pagas + Ajustes</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Disponível Após Pendências</p>
+          <p id="carteira-apos-pendencias" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Valor Real - Falta Pagar</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Falta Pagar no Mês</p>
+          <p id="carteira-falta-pagar" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Contas ainda em aberto</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-2.5">
+            <h3 class="font-semibold text-teal-600 dark:text-teal-400">🐷 Transferir da Carteira para o Cofrinho</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Desconta automaticamente do Saldo Real da Carteira e deposita rendendo CDI no Cofrinho.
+            </p>
+            <select id="transf-cofre-destino" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm">
+              <option value="">+ Criar novo aporte no cofrinho</option>
+            </select>
+            <input id="transf-cofre-desc" placeholder="Descrição (ex: Reserva de Emergência)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="transf-cofre-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+              <input id="transf-cofre-pct" type="number" step="1" value="100" placeholder="% do CDI" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+            <button type="button" onclick="transferirCarteiraParaCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+              Transferir para o Cofrinho
+            </button>
+            <p id="transf-cofre-msg" class="text-xs text-teal-600 dark:text-teal-400"></p>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+            <h3 class="font-semibold text-indigo-600 dark:text-indigo-400 mb-2">+ Ajuste / Saldo Manual na Carteira</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+              Use valores positivos (ex: <code>150.00</code>) para somar dinheiro guardado/extra ou negativos (ex: <code>-50.00</code>) para descontar saques/ajustes.
+            </p>
+            <input id="cart-desc" placeholder="Ex: Reserva em espécie, Saque, Ajuste" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+            <input id="cart-val" type="number" step="0.01" placeholder="Valor (ex: 200.00 ou -45.50)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3 text-sm" />
+            <button type="button" onclick="addAjusteCarteira()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar na Carteira</button>
+            <p id="cart-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <h3 class="font-bold mb-3 dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
+          <ul id="lista-carteira" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 5: COFRINHO (CDI) -->
+    <section id="tela-cofrinho" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Rendimento em % do CDI</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Acompanhe o saldo crescendo de acordo com a taxa do CDI e a % contratada</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-900 border dark:border-slate-700 px-3 py-2 rounded-lg">
+            <span>CDI Anual (%):</span>
+            <input
+              id="taxa-cdi-anual"
+              type="number"
+              step="0.01"
+              value="100"
+              onchange="salvarTaxaCdi()"
+              class="w-20 bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold px-2 py-0.5 rounded border dark:border-slate-600 text-right"
+            />
+          </label>
+          <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Atual no Cofrinho (Ao Vivo)</p>
+          <p id="cofre-saldo-vivo" class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">R$ 0,0000</p>
+          <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1">Ritmo estimado: +R$ 0,00/dia útil</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-slate-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Total Guardado (Principal)</p>
+          <p id="cofre-principal" class="text-2xl font-bold text-slate-800 dark:text-white mt-1">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400 mt-1">Soma dos valores depositados</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Rendimento Acumulado</p>
+          <p id="cofre-rendimento" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">+R$ 0,0000</p>
+          <p id="cofre-media-pct" class="text-[11px] text-slate-400 mt-1">Média: 100% do CDI</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 id="cofre-form-titulo" class="font-semibold text-teal-600 dark:text-teal-400">+ Novo Depósito / Aporte</h3>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold">
+              <button id="cofre-tipo-aporte" type="button" onclick="setTipoMovCofrinho('aporte')" class="px-2.5 py-1 rounded-md bg-teal-600 text-white transition-colors">
+                Aporte / Novo
+              </button>
+              <button id="cofre-tipo-resgate" type="button" onclick="setTipoMovCofrinho('resgate')" class="px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 transition-colors">
+                Resgate
+              </button>
+            </div>
+          </div>
+
+          <input id="cofre-desc" placeholder="Ex: Reserva de Emergência, Viagem, Resgate" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="cofre-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div id="cofre-wrap-pct">
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">% do CDI</label>
+              <input id="cofre-pct" type="number" step="1" value="100" placeholder="Ex: 100, 110" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+            <div id="cofre-wrap-data" class="col-span-1">
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Data da movimentação</label>
+              <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer mb-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
+            <span class="flex items-center gap-2">
+              <input id="cofre-debitar-carteira" type="checkbox" checked class="w-4 h-4 accent-teal-600 rounded" />
+              <span>Descontar este aporte do Saldo Real da Carteira</span>
+            </span>
+            <span id="cofre-saldo-carteira-disp" class="font-bold text-indigo-600 dark:text-indigo-400">R$ 0,00</span>
+          </label>
+
+          <div class="flex items-center gap-2 mt-2">
+            <button id="cofre-btn-salvar" type="button" onclick="addMovimentoCofrinho()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+              Guardar no Cofrinho
+            </button>
+            <button id="cofre-btn-cancelar" type="button" onclick="cancelarSelecaoCofrinho()" style="display: inline-block;" class="border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+              Cancelar seleção
+            </button>
+          </div>
+          <p id="cofre-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
+          <h3 class="font-bold mb-3 dark:text-white">Seus Aportes Rendendo</h3>
+          <ul id="lista-cofrinho" class="divide-y dark:divide-slate-800 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 6: BACKUP & EXPORTAR -->
+    <section id="tela-backup" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold dark:text-white">Backup, Restauração e Exportação</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Exporte planilhas para Excel ou faça cópia de segurança e restauração em JSON</p>
+        </div>
+        <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-lg text-emerald-700 dark:text-emerald-400 mb-1">📊 Exportar Planilha (Excel)</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Gera um arquivo <code>.xls</code> com o resumo, ganhos, contas/cartões, ajustes da carteira e aportes do cofrinho do mês selecionado.
+            </p>
+          </div>
+          <button type="button" onclick="exportarExcel()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Baixar Planilha Excel (.xls)
+          </button>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-lg text-blue-700 dark:text-blue-400 mb-1">💾 Fazer Backup Completo (.json)</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              Salva todas as suas entradas, despesas, ajustes de carteira, movimentações do cofrinho e taxa do CDI em um arquivo JSON.
+            </p>
+          </div>
+          <button type="button" onclick="fazerBackupJSON()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Baixar Arquivo de Backup (.json)
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-6 rounded-xl shadow-sm space-y-4">
+        <div>
+          <h3 class="font-bold text-lg text-amber-600 dark:text-amber-400 mb-1">♻️ Restaurar Backup (.json)</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Selecione um arquivo <code>.json</code> gerado anteriormente para reimportar seus lançamentos para o Supabase.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <input
+            id="arquivo-backup"
+            type="file"
+            accept=".json,application/json"
+            class="block text-sm text-slate-600 dark:text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-200 hover:file:bg-slate-200 dark:hover:file:bg-slate-700"
+          />
+
+          <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="substituir-backup" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
+            <span>Apagar lançamentos atuais antes de restaurar (substituição completa)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="restaurarBackupJSON()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+            Restaurar Backup
+          </button>
+          <p id="backup-status" class="text-sm font-medium text-slate-600 dark:text-slate-300"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
     const SUPABASE_URL = 'https://tfijqzvqkywezqzsecfy.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_8dym2A-ahW79pNeZV5v6nQ_hpnplRRS';
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    if (!sb) {
+      const errLogin = document.getElementById('login-error');
+      if (errLogin) {
+        errLogin.innerText = 'Falha ao carregar biblioteca do Supabase. Verifique sua conexão e recarregue (Ctrl + F5).';
+      }
+    }
 
     let chartInstance = null;
     let ultimosDadosGrafico = [0, 0, 0];
@@ -87,6 +624,7 @@
     }
 
     async function fazerBackupJSON() {
+      if (!sb) return;
       await window.BackupJSON.fazerBackupJSON({
         sb,
         mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
@@ -99,6 +637,7 @@
     }
 
     async function restaurarBackupJSON() {
+      if (!sb) return;
       await window.BackupJSON.restaurarBackupJSON({
         sb,
         onAfterRestore: carregarDados
@@ -143,6 +682,7 @@
     }
 
     async function descontarCarteiraParaCofrinho(descricao, valorPositivo, mesRef) {
+      if (!sb) return false;
       const chk = document.getElementById('cofre-debitar-carteira');
       if (!chk || !chk.checked || tipoMovCofrinho === 'resgate') return true;
 
@@ -161,6 +701,7 @@
     }
 
     async function transferirCarteiraParaCofrinho() {
+      if (!sb) return;
       const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
       const descInput = document.getElementById('transf-cofre-desc');
       const valInput = document.getElementById('transf-cofre-val');
@@ -526,28 +1067,31 @@
       document.getElementById('cofre-data').value = hojeISO();
     }
 
-    sb.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        mostrarTelaResetSenha();
-        return;
-      }
-      if (session && !emRecuperacaoSenha) {
-        mostrarApp();
-      }
-    });
+    if (sb) {
+      sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          mostrarTelaResetSenha();
+          return;
+        }
+        if (session && !emRecuperacaoSenha) {
+          mostrarApp();
+        }
+      });
 
-    sb.auth.getSession().then(({ data: { session } }) => {
-      const hash = window.location.hash || '';
-      if (hash.includes('type=recovery')) {
-        mostrarTelaResetSenha();
-        return;
-      }
-      if (session) {
-        mostrarApp();
-      }
-    });
+      sb.auth.getSession().then(({ data: { session } }) => {
+        const hash = window.location.hash || '';
+        if (hash.includes('type=recovery')) {
+          mostrarTelaResetSenha();
+          return;
+        }
+        if (session) {
+          mostrarApp();
+        }
+      });
+    }
 
     async function login() {
+      if (!sb) return;
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
       const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -559,6 +1103,7 @@
     }
 
     async function criarConta() {
+      if (!sb) return;
       const email = document.getElementById('email').value.trim();
       const password = document.getElementById('password').value;
 
@@ -588,6 +1133,7 @@
     }
 
     async function recuperarSenha() {
+      if (!sb) return;
       const email = document.getElementById('email').value.trim();
 
       if (!email) {
@@ -608,6 +1154,7 @@
     }
 
     async function salvarNovaSenha() {
+      if (!sb) return;
       const novaSenha = document.getElementById('new-password').value;
       const confirmaSenha = document.getElementById('confirm-password').value;
       document.getElementById('reset-error').innerText = '';
@@ -642,7 +1189,7 @@
     }
 
     async function logout() {
-      await sb.auth.signOut();
+      if (sb) await sb.auth.signOut();
       location.reload();
     }
 
@@ -672,6 +1219,7 @@
     }
 
     async function salvarEdicao(tabela, id) {
+      if (!sb) return;
       const valInput = document.getElementById(`edit-val-${tabela}-${id}`);
       const descInput = document.getElementById(`edit-desc-${tabela}-${id}`);
       if (!valInput || !descInput) return;
@@ -735,7 +1283,7 @@
                   <input
                     id="edit-desc-entradas-${e.id}"
                     type="text"
-                    value="${String(e.descricao).replace(/"/g, '"')}"
+                    value="${String(e.descricao).replace(/"/g, '&quot;')}"
                     onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
                     class="flex-1 min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                   />
@@ -788,7 +1336,7 @@
                     <input
                       id="edit-desc-despesas-${d.id}"
                       type="text"
-                      value="${String(d.descricao).replace(/"/g, '"')}"
+                      value="${String(d.descricao).replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-full min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -798,7 +1346,7 @@
                       id="edit-parc-despesas-${d.id}"
                       type="text"
                       placeholder="ex: 04 de 10"
-                      value="${String(d.parcela_info || '').replace(/"/g, '"')}"
+                      value="${String(d.parcela_info || '').replace(/"/g, '&quot;')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -847,6 +1395,7 @@
     }
 
     async function carregarDados() {
+      if (!sb) return;
       const mes = document.getElementById('mes-filtro').value;
       atualizarIndicadorPeriodo(mes);
 
@@ -936,6 +1485,7 @@
     }
 
     async function addMovimentoCofrinho() {
+      if (!sb) return;
       const descricao = document.getElementById('cofre-desc').value.trim();
       const valorBruto = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
       const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
@@ -1040,6 +1590,7 @@
     }
 
     async function copiarGanhosProximoMes() {
+      if (!sb) return;
       const mesAtual = document.getElementById('mes-filtro').value;
       const proxMes = somarMeses(mesAtual, 1);
       if (!entradasAtuais.length) {
@@ -1075,6 +1626,7 @@
     }
 
     async function copiarDespesasProximoMes() {
+      if (!sb) return;
       const mesAtual = document.getElementById('mes-filtro').value;
       const proxMes = somarMeses(mesAtual, 1);
       if (!despesasAtuais.length) {
@@ -1116,6 +1668,7 @@
     }
 
     async function addEntrada() {
+      if (!sb) return;
       const mes_referencia = document.getElementById('mes-filtro').value;
       const descricao = document.getElementById('ent-desc').value.trim();
       const valor = parseFloat(String(document.getElementById('ent-val').value).replace(',', '.'));
@@ -1160,6 +1713,7 @@
     }
 
     async function addDespesa() {
+      if (!sb) return;
       const mes_referencia = document.getElementById('mes-filtro').value;
       const descricao = document.getElementById('desp-desc').value.trim();
       const valor = parseFloat(String(document.getElementById('desp-val').value).replace(',', '.'));
@@ -1178,6 +1732,7 @@
     }
 
     async function addAjusteCarteira() {
+      if (!sb) return;
       const mes_referencia = document.getElementById('mes-filtro').value;
       const descricao = document.getElementById('cart-desc').value.trim();
       const valor = parseFloat(String(document.getElementById('cart-val').value).replace(',', '.'));
@@ -1193,6 +1748,7 @@
     }
 
     async function togglePago(id, novoStatus) {
+      if (!sb) return;
       await sb.from('despesas').update({
         pago: novoStatus,
         data_pagamento: novoStatus ? hojeISO() : null
@@ -1201,6 +1757,7 @@
     }
 
     async function deletar(tabela, id) {
+      if (!sb) return;
       if (!confirm('Excluir este lançamento?')) return;
       await sb.from(tabela).delete().eq('id', id);
       await carregarDados();
@@ -1233,3 +1790,5 @@
       });
     }
   </script>
+</body>
+</html>
