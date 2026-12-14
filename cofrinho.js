@@ -74,10 +74,23 @@ window.CofrinhoCDI = (() => {
   }
 
   function calcularItem(item, segundosExtras = 0) {
-    const cdiAnual = getTaxaAnual() / 100;
-    const pctCdi = (Number(item.percentual_cdi) || 100) / 100;
-    const taxaEfetivaAno = cdiAnual * pctCdi;
     const principal = Number(item.valor_inicial) || 0;
+    const pctNum = Number(item.percentual_cdi) || 100;
+
+    if (principal < 0) {
+      return {
+        principal,
+        saldoAtual: principal,
+        rendimento: 0,
+        ganhoDiarioEstimado: 0,
+        pctCdi: 0,
+        ehResgate: true
+      };
+    }
+
+    const cdiAnual = getTaxaAnual() / 100;
+    const pctCdi = pctNum / 100;
+    const taxaEfetivaAno = cdiAnual * pctCdi;
     const diasUteis = diasUteisEntre(item.data_inicio, new Date());
 
     const saldoBase = principal * Math.pow(1 + taxaEfetivaAno, diasUteis / 252);
@@ -91,7 +104,8 @@ window.CofrinhoCDI = (() => {
       saldoAtual,
       rendimento,
       ganhoDiarioEstimado,
-      pctCdi: Number(item.percentual_cdi) || 100
+      pctCdi: pctNum,
+      ehResgate: false
     };
   }
 
@@ -100,24 +114,28 @@ window.CofrinhoCDI = (() => {
     let totalSaldo = 0;
     let totalGanhoDia = 0;
     let somaPct = 0;
+    let qtdAportes = 0;
 
     (movimentos || []).forEach((item) => {
       const calc = calcularItem(item, segundosExtras);
       totalPrincipal += calc.principal;
       totalSaldo += calc.saldoAtual;
       totalGanhoDia += calc.ganhoDiarioEstimado;
-      somaPct += calc.pctCdi;
+      if (!calc.ehResgate) {
+        somaPct += calc.pctCdi;
+        qtdAportes += 1;
+      }
 
       const elSaldoItem = document.getElementById(`cofre-item-saldo-${item.id}`);
       const elRendItem = document.getElementById(`cofre-item-rend-${item.id}`);
       if (elSaldoItem) elSaldoItem.innerText = fmtVivo(calc.saldoAtual);
-      if (elRendItem) {
+      if (elRendItem && !calc.ehResgate) {
         elRendItem.innerText = `${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}`;
       }
     });
 
     const totalRendimento = totalSaldo - totalPrincipal;
-    const mediaPct = movimentos && movimentos.length ? (somaPct / movimentos.length).toFixed(0) : 100;
+    const mediaPct = qtdAportes > 0 ? (somaPct / qtdAportes).toFixed(0) : 100;
 
     const elVivo = document.getElementById('cofre-saldo-vivo');
     const elPrincipal = document.getElementById('cofre-principal');
@@ -149,13 +167,17 @@ window.CofrinhoCDI = (() => {
                   <div>
                     <p class="font-semibold text-slate-800 dark:text-white">${escaparHTML(item.descricao)}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                      Base: ${fmt(item.valor_inicial)} • <strong>${calc.pctCdi}% do CDI</strong> • Desde ${dataFmt}
+                      ${
+                        calc.ehResgate
+                          ? `<strong class="text-amber-600 dark:text-amber-400">Resgate</strong> • Data: ${dataFmt}`
+                          : `Inicial: ${fmt(item.valor_inicial)} • <strong>${calc.pctCdi}% do CDI</strong> • Desde ${dataFmt}`
+                      }
                     </p>
                   </div>
                   <div class="flex flex-wrap items-center justify-end gap-2.5">
                     <div class="text-right tabular-nums mr-1">
-                      <p id="cofre-item-saldo-${item.id}" class="font-bold text-teal-600 dark:text-teal-400">${fmtVivo(calc.saldoAtual)}</p>
-                      <p id="cofre-item-rend-${item.id}" class="text-[11px] text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}</p>
+                      <p id="cofre-item-saldo-${item.id}" class="font-bold ${calc.ehResgate ? 'text-amber-600 dark:text-amber-400' : 'text-teal-600 dark:text-teal-400'}">${fmtVivo(calc.saldoAtual)}</p>
+                      <p id="cofre-item-rend-${item.id}" class="text-[11px] ${calc.ehResgate ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'}">${calc.ehResgate ? 'Resgatado' : `${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}`}</p>
                     </div>
                     <button
                       type="button"
