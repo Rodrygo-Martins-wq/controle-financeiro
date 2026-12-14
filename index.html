@@ -532,7 +532,7 @@
         <div>
           <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Simulação em % do CDI</h2>
           <p class="text-sm text-slate-500 dark:text-slate-400">
-            Simulação estimada por dias úteis (252/ano), sem considerar feriados, IR, IOF ou taxas bancárias.
+            Simulação estimada por dias úteis (252/ano) descontando feriados nacionais/sem pregão, sem IR, IOF ou taxas bancárias.
           </p>
         </div>
         <div class="flex items-center gap-3">
@@ -542,7 +542,7 @@
               id="taxa-cdi-anual"
               type="number"
               step="0.01"
-              value="10.65"
+              value="13.65"
               onchange="salvarTaxaCdi()"
               class="w-20 bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold px-2 py-0.5 rounded border dark:border-slate-600 text-right"
             />
