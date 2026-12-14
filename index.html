@@ -22,6 +22,30 @@
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
 
+  <!-- CONTAINER DE NOTIFICAÇÕES (TOASTS) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <div>
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">
+          Atenção
+        </span>
+        <h3 id="modal-confirm-titulo" class="text-base font-bold text-slate-800 dark:text-white mt-2">Confirme a exclusão</h3>
+        <p id="modal-confirm-texto" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Deseja realmente continuar com esta ação?</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="modal-confirm-cancelar" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Cancelar
+        </button>
+        <button id="modal-confirm-ok" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TELA DE LOGIN / CADASTRO / RECUPERAÇÃO -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-md w-full max-w-sm border border-transparent dark:border-slate-800">
@@ -41,7 +65,7 @@
       <input id="email" type="email" placeholder="Seu e-mail" onkeydown="if(event.key==='Enter') submitAuth();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
       <input id="password" type="password" placeholder="Sua senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') submitAuth();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
 
-      <button id="btn-auth-submit" type="button" onclick="submitAuth()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+      <button id="btn-auth-submit" type="button" data-loading-text="Entrando..." onclick="submitAuth()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg transition-colors">
         Entrar
       </button>
 
@@ -64,7 +88,7 @@
       <input id="new-password" type="password" placeholder="Nova senha (mín. 6 caracteres)" onkeydown="if(event.key==='Enter') salvarNovaSenha();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3" />
       <input id="confirm-password" type="password" placeholder="Confirme a nova senha" onkeydown="if(event.key==='Enter') salvarNovaSenha();" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-4" />
 
-      <button type="button" onclick="salvarNovaSenha()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+      <button id="btn-salvar-senha" type="button" data-loading-text="Salvando..." onclick="salvarNovaSenha()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg transition-colors">
         Salvar nova senha
       </button>
 
@@ -80,7 +104,7 @@
   <!-- APLICAÇÃO PRINCIPAL -->
   <div id="app-screen" class="hidden max-w-6xl mx-auto p-4 md:p-8">
     <!-- Cabeçalho -->
-    <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
       <div>
         <div class="flex items-center gap-2.5 flex-wrap">
           <h1 class="text-2xl font-bold dark:text-white">Dashboard Financeiro</h1>
@@ -106,6 +130,12 @@
         </button>
         <button type="button" onclick="logout()" class="text-sm text-red-600 dark:text-red-400 hover:underline ml-1">Sair</button>
       </div>
+    </div>
+
+    <!-- BARRA DE STATUS DE CARREGAMENTO -->
+    <div id="status-carregamento" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center gap-2.5">
+      <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-blue-600 dark:border-blue-400 border-t-transparent animate-spin"></span>
+      <span id="status-carregamento-texto">Carregando informações.</span>
     </div>
 
     <!-- Navegação entre Telas -->
@@ -204,6 +234,18 @@
           </div>
         </div>
       </div>
+
+      <!-- HISTÓRICO DE MOVIMENTAÇÕES DO MÊS -->
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base dark:text-white">Histórico de Movimentações do Mês</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Visão unificada de ganhos, contas/gastos e ajustes de carteira do período selecionado</p>
+          </div>
+          <span id="historico-total-itens" class="text-xs font-semibold text-slate-500 dark:text-slate-400">0 registro(s)</span>
+        </div>
+        <ul id="lista-historico" class="divide-y dark:divide-slate-800 text-sm"></ul>
+      </div>
     </section>
 
     <!-- TELA 2: GANHOS (ATIVO) -->
@@ -214,7 +256,7 @@
           <p class="text-sm text-slate-500 dark:text-slate-400">Informe o dia em que recebeu (ex: salário) e clique em Editar quando precisar ajustar</p>
         </div>
         <div class="flex items-center gap-3">
-          <button type="button" onclick="copiarGanhosProximoMes()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+          <button id="btn-copiar-ganhos" type="button" data-loading-text="Copiando ganhos..." onclick="copiarGanhosProximoMes()" class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 disabled:opacity-60 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
             Copiar ganhos para próximo mês
           </button>
           <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
@@ -230,7 +272,7 @@
             <label for="ent-data" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Data em que recebeu</label>
             <input id="ent-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
           </div>
-          <button type="button" onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Ganho</button>
+          <button id="btn-salvar-ganho" type="button" data-loading-text="Salvando lançamento..." onclick="addEntrada()" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Ganho</button>
           <p id="ent-msg" class="text-xs text-amber-600 dark:text-amber-400 mt-2"></p>
         </div>
 
@@ -264,7 +306,7 @@
           >
             <span id="desp-dif-ganhos">Falta R$ 0,00 p/ igualar</span>
           </button>
-          <button type="button" onclick="copiarDespesasProximoMes()" class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
+          <button id="btn-copiar-despesas" type="button" data-loading-text="Copiando contas..." onclick="copiarDespesasProximoMes()" class="border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 disabled:opacity-60 text-blue-700 dark:text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold">
             Copiar contas para próximo mês
           </button>
           <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
@@ -275,20 +317,59 @@
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
           <h3 class="font-semibold text-blue-700 dark:text-blue-400 mb-3">+ Nova Conta / Gasto</h3>
           <input id="desp-desc" placeholder="Ex: Casa, Energia, C.Pic Pay, Mercado" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="desp-cat" placeholder="Categoria (opcional, ex: Moradia, Cartão)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
           <input id="desp-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
           <input id="desp-parc" placeholder="Parcela (ex: 04 de 10)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
           <div class="mb-3">
             <label for="desp-venc" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Data de vencimento / gasto</label>
             <input id="desp-venc" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
           </div>
-          <button type="button" onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
+          <button id="btn-salvar-despesa" type="button" data-loading-text="Salvando lançamento..." onclick="addDespesa()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium">Salvar Conta</button>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-          <div class="flex justify-between items-center mb-3">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-2">
             <h3 class="font-bold dark:text-white">Lançamentos de Contas e Gastos</h3>
             <span id="desp-total-mes" class="font-bold text-blue-600 dark:text-blue-400">R$ 0,00</span>
           </div>
+
+          <!-- BARRA DE PESQUISA, FILTROS E ORDENAÇÃO -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <input
+              id="filtro-desp-busca"
+              type="text"
+              oninput="renderizarListas()"
+              placeholder="Buscar por descrição..."
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            />
+            <select
+              id="filtro-desp-categoria"
+              onchange="renderizarListas()"
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            >
+              <option value="">Todas as categorias</option>
+            </select>
+            <select
+              id="filtro-desp-status"
+              onchange="renderizarListas()"
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            >
+              <option value="todas">Todas (Pagas e Pendentes)</option>
+              <option value="pendentes">Apenas Pendentes</option>
+              <option value="pagas">Apenas Pagas</option>
+            </select>
+            <select
+              id="ordenar-desp"
+              onchange="renderizarListas()"
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            >
+              <option value="vencimento_asc">Ordenar: Vencimento (mais próximo)</option>
+              <option value="vencimento_desc">Ordenar: Vencimento (mais distante)</option>
+              <option value="valor_desc">Ordenar: Maior valor</option>
+              <option value="valor_asc">Ordenar: Menor valor</option>
+            </select>
+          </div>
+
           <ul id="lista-despesas" class="divide-y dark:divide-slate-800 text-sm"></ul>
         </div>
       </div>
@@ -340,7 +421,7 @@
               <input id="gasto-cart-pago" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded" />
               <span>Marcar como pago agora (desconta do Saldo Real imediatamente)</span>
             </label>
-            <button type="button" onclick="registrarGastoDaCarteira()" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+            <button id="btn-gasto-carteira" type="button" data-loading-text="Atualizando carteira..." onclick="registrarGastoDaCarteira()" class="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
               Lançar Gasto e Enviar para Contas
             </button>
             <p id="gasto-cart-msg" class="text-xs text-emerald-600 dark:text-emerald-400"></p>
@@ -359,7 +440,7 @@
               <input id="transf-cofre-val" type="number" step="0.01" placeholder="Valor (R$)" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
               <input id="transf-cofre-pct" type="number" step="1" value="100" placeholder="% do CDI" class="border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
             </div>
-            <button type="button" onclick="transferirCarteiraParaCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+            <button id="btn-transf-cofre" type="button" data-loading-text="Atualizando carteira..." onclick="transferirCarteiraParaCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
               Transferir para o Cofrinho
             </button>
             <p id="transf-cofre-msg" class="text-xs text-teal-600 dark:text-teal-400"></p>
@@ -372,7 +453,7 @@
             </p>
             <input id="cart-desc" placeholder="Ex: Reserva em espécie, Saque, Ajuste" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
             <input id="cart-val" type="number" step="0.01" placeholder="Valor (ex: 200.00 ou -45.50)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-3 text-sm" />
-            <button type="button" onclick="addAjusteCarteira()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium">Salvar na Carteira</button>
+            <button id="btn-ajuste-carteira" type="button" data-loading-text="Atualizando carteira..." onclick="addAjusteCarteira()" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium">Salvar na Carteira</button>
             <p id="cart-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
           </div>
         </div>
@@ -463,7 +544,7 @@
           </label>
 
           <div class="flex items-center gap-2 mt-2">
-            <button id="cofre-btn-salvar" type="button" onclick="addMovimentoCofrinho()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+            <button id="cofre-btn-salvar" type="button" data-loading-text="Salvando lançamento..." onclick="addMovimentoCofrinho()" class="flex-1 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
               Guardar no Cofrinho
             </button>
             <button id="cofre-btn-cancelar" type="button" onclick="cancelarSelecaoCofrinho()" style="display: inline-block;" class="border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
@@ -498,7 +579,7 @@
               Gera um arquivo <code>.xls</code> com o resumo, ganhos, contas/cartões, ajustes da carteira e aportes do cofrinho do mês selecionado.
             </p>
           </div>
-          <button type="button" onclick="exportarExcel()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
+          <button id="btn-exportar-excel" type="button" data-loading-text="Gerando relatório..." onclick="exportarExcel()" class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
             Baixar Planilha Excel (.xls)
           </button>
         </div>
@@ -510,7 +591,7 @@
               Salva todas as suas entradas, despesas, ajustes de carteira, movimentações do cofrinho e taxa do CDI em um arquivo JSON.
             </p>
           </div>
-          <button type="button" onclick="fazerBackupJSON()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
+          <button id="btn-backup-json" type="button" data-loading-text="Gerando relatório..." onclick="fazerBackupJSON()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
             Baixar Arquivo de Backup (.json)
           </button>
         </div>
@@ -539,7 +620,7 @@
         </div>
 
         <div class="flex items-center gap-3">
-          <button type="button" onclick="restaurarBackupJSON()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
+          <button id="btn-restaurar-backup" type="button" data-loading-text="Carregando informações..." onclick="restaurarBackupJSON()" class="bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors">
             Restaurar Backup
           </button>
           <p id="backup-status" class="text-sm font-medium text-slate-600 dark:text-slate-300"></p>
@@ -555,13 +636,6 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
-    if (!sb) {
-      const errLogin = document.getElementById('login-error');
-      if (errLogin) {
-        errLogin.innerText = 'Falha ao carregar biblioteca do Supabase. Verifique sua conexão e recarregue (Ctrl + F5).';
-      }
-    }
-
     let chartInstance = null;
     let ultimosDadosGrafico = [0, 0, 0];
     let modoAuth = 'login';
@@ -575,8 +649,143 @@
     let editandoItem = null;
     let tipoMovCofrinho = 'aporte';
     let cofreAlvoId = null;
+    let operacoesEmAndamento = 0;
 
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function escaparHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 1. NOTIFICAÇÕES E CONFIRMAÇÃO CUSTOMIZADA
+    function notificar(tipo, mensagem) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const estilos = {
+        sucesso: {
+          titulo: 'Sucesso',
+          borda: 'border-emerald-500',
+          badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+        },
+        erro: {
+          titulo: 'Erro',
+          borda: 'border-red-500',
+          badge: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'
+        },
+        atencao: {
+          titulo: 'Atenção',
+          borda: 'border-amber-500',
+          badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+        }
+      };
+
+      const cfg = estilos[tipo] || estilos.atencao;
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto bg-white dark:bg-slate-900 border-l-4 ${cfg.borda} border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-3.5 flex items-start justify-between gap-3 transition-all duration-200`;
+      toast.innerHTML = `
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${cfg.badge}">${cfg.titulo}</span>
+          <p class="text-xs font-medium text-slate-700 dark:text-slate-200 mt-1">${escaparHTML(mensagem)}</p>
+        </div>
+        <button type="button" aria-label="Fechar" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      `;
+
+      const remover = () => {
+        if (toast.parentNode) toast.remove();
+      };
+      toast.querySelector('button').addEventListener('click', remover);
+      container.appendChild(toast);
+      setTimeout(remover, 3800);
+    }
+
+    function confirmarAcao(mensagem, titulo = 'Confirme a exclusão') {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('modal-confirm');
+        const elTitulo = document.getElementById('modal-confirm-titulo');
+        const elTexto = document.getElementById('modal-confirm-texto');
+        const btnOk = document.getElementById('modal-confirm-ok');
+        const btnCancelar = document.getElementById('modal-confirm-cancelar');
+
+        if (!modal || !btnOk || !btnCancelar) {
+          resolve(false);
+          return;
+        }
+
+        elTitulo.innerText = titulo;
+        elTexto.innerText = mensagem;
+        modal.classList.remove('hidden');
+
+        const fechar = (resposta) => {
+          modal.classList.add('hidden');
+          btnOk.removeEventListener('click', onOk);
+          btnCancelar.removeEventListener('click', onCancelar);
+          resolve(resposta);
+        };
+
+        const onOk = () => fechar(true);
+        const onCancelar = () => fechar(false);
+
+        btnOk.addEventListener('click', onOk);
+        btnCancelar.addEventListener('click', onCancelar);
+      });
+    }
+
+    // 2. ESTADOS DE CARREGAMENTO E BLOQUEIO DE BOTÕES
+    function setEstadoCarregamento(ativo, mensagem = 'Carregando informações.', botaoEl = null) {
+      const banner = document.getElementById('status-carregamento');
+      const textoEl = document.getElementById('status-carregamento-texto');
+
+      if (ativo) {
+        operacoesEmAndamento += 1;
+        if (textoEl) textoEl.innerText = mensagem;
+        if (banner) banner.classList.remove('hidden');
+      } else {
+        operacoesEmAndamento = Math.max(0, operacoesEmAndamento - 1);
+        if (operacoesEmAndamento === 0 && banner) {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (botaoEl) {
+        if (ativo) {
+          if (!botaoEl.dataset.textoOriginal) {
+            botaoEl.dataset.textoOriginal = botaoEl.innerText;
+          }
+          botaoEl.disabled = true;
+          botaoEl.innerText = botaoEl.dataset.loadingText || mensagem;
+        } else {
+          botaoEl.disabled = false;
+          if (botaoEl.dataset.textoOriginal) {
+            botaoEl.innerText = botaoEl.dataset.textoOriginal;
+            delete botaoEl.dataset.textoOriginal;
+          }
+        }
+      }
+    }
+
+    async function executarComEstado(mensagem, fn, botaoId = null) {
+      const btn = botaoId ? document.getElementById(botaoId) : null;
+      if (btn && btn.disabled) return;
+      setEstadoCarregamento(true, mensagem, btn);
+      try {
+        return await fn();
+      } finally {
+        setEstadoCarregamento(false, mensagem, btn);
+      }
+    }
+
+    if (!sb) {
+      const errLogin = document.getElementById('login-error');
+      if (errLogin) {
+        errLogin.innerText = 'Falha ao carregar biblioteca do Supabase. Verifique sua conexão e recarregue (Ctrl + F5).';
+      }
+      notificar('erro', 'Não foi possível salvar / carregar a conexão com o Supabase.');
+    }
 
     function dataLocalDate(dt = new Date()) {
       const y = dt.getFullYear();
@@ -634,42 +843,52 @@
       return `${prox} de ${match[2]}`;
     }
 
-    function exportarExcel() {
-      window.BackupJSON.exportarExcel({
-        mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
-        entradas: entradasAtuais,
-        despesas: despesasAtuais,
-        ajustes: ajustesAtuais,
-        cofrinho: movimentosCofrinho,
-        calcularCofrinhoItem: (c) => window.CofrinhoCDI.calcularItem(c)
-      });
+    async function exportarExcel() {
+      await executarComEstado('Gerando relatório.', async () => {
+        window.BackupJSON.exportarExcel({
+          mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
+          entradas: entradasAtuais,
+          despesas: despesasAtuais,
+          ajustes: ajustesAtuais,
+          cofrinho: movimentosCofrinho,
+          calcularCofrinhoItem: (c) => window.CofrinhoCDI.calcularItem(c)
+        });
+        notificar('sucesso', 'Planilha Excel exportada.');
+      }, 'btn-exportar-excel');
     }
 
     async function fazerBackupJSON() {
       if (!sb) return;
-      await window.BackupJSON.fazerBackupJSON({
-        sb,
-        mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
-        entradasFallback: entradasAtuais,
-        despesasFallback: despesasAtuais,
-        ajustesFallback: ajustesAtuais,
-        cofrinhoFallback: movimentosCofrinho,
-        taxaCdiAtual: window.CofrinhoCDI.getTaxaAnual()
-      });
+      await executarComEstado('Gerando relatório.', async () => {
+        await window.BackupJSON.fazerBackupJSON({
+          sb,
+          mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
+          entradasFallback: entradasAtuais,
+          despesasFallback: despesasAtuais,
+          ajustesFallback: ajustesAtuais,
+          cofrinhoFallback: movimentosCofrinho,
+          taxaCdiAtual: window.CofrinhoCDI.getTaxaAnual()
+        });
+        notificar('sucesso', 'Backup JSON gerado com sucesso.');
+      }, 'btn-backup-json');
     }
 
     async function restaurarBackupJSON() {
       if (!sb) return;
-      await window.BackupJSON.restaurarBackupJSON({
-        sb,
-        onAfterRestore: carregarDados
-      });
+      await executarComEstado('Carregando informações.', async () => {
+        await window.BackupJSON.restaurarBackupJSON({
+          sb,
+          onAfterRestore: carregarDados
+        });
+        notificar('sucesso', 'Backup restaurado.');
+      }, 'btn-restaurar-backup');
     }
 
     function salvarTaxaCdi() {
       window.CofrinhoCDI.salvarTaxaAnual();
       window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, 0);
       atualizarPatrimonioVisaoGeral();
+      notificar('sucesso', 'Taxa do CDI atualizada.');
     }
 
     function atualizarValoresCofrinhoVivo() {
@@ -697,7 +916,7 @@
           `<option value="">+ Criar novo aporte no cofrinho</option>` +
           (movimentosCofrinho || [])
             .filter((m) => Number(m.valor_inicial) > 0)
-            .map((m) => `<option value="${m.id}">Cofre: ${m.descricao}</option>`)
+            .map((m) => `<option value="${m.id}">Cofre: ${escaparHTML(m.descricao)}</option>`)
             .join('');
         if (valorAtual) selectDestino.value = valorAtual;
       }
@@ -711,7 +930,7 @@
       const descInput = document.getElementById('desp-desc');
 
       if (diferenca <= 0) {
-        alert('O total de contas já é igual ou maior que o total de ganhos deste mês.');
+        notificar('atencao', 'O total de contas já é igual ou maior que o total de ganhos deste mês.');
         return;
       }
 
@@ -722,65 +941,71 @@
       if (descInput && !descInput.value.trim()) {
         descInput.value = 'Reserva / Ajuste do Mês';
       }
+      notificar('sucesso', `Diferença de ${fmt(diferenca)} preenchida no formulário.`);
     }
 
     async function registrarGastoDaCarteira() {
       if (!sb) return;
-      const descInput = document.getElementById('gasto-cart-desc');
-      const valInput = document.getElementById('gasto-cart-val');
-      const dataInput = document.getElementById('gasto-cart-data');
-      const pagoInput = document.getElementById('gasto-cart-pago');
-      const msgEl = document.getElementById('gasto-cart-msg');
+      await executarComEstado('Atualizando carteira.', async () => {
+        const descInput = document.getElementById('gasto-cart-desc');
+        const valInput = document.getElementById('gasto-cart-val');
+        const dataInput = document.getElementById('gasto-cart-data');
+        const pagoInput = document.getElementById('gasto-cart-pago');
+        const msgEl = document.getElementById('gasto-cart-msg');
 
-      const descricao = descInput ? descInput.value.trim() : '';
-      const valorBruto = parseFloat(String(valInput ? valInput.value : '').replace(',', '.'));
-      const dataGasto = (dataInput && dataInput.value) ? dataInput.value : hojeISO();
-      const pago = pagoInput ? Boolean(pagoInput.checked) : true;
-      const mesReferencia = String(dataGasto).slice(0, 7) || document.getElementById('mes-filtro').value || mesAtualSistema();
+        const descricao = descInput ? descInput.value.trim() : '';
+        const valorBruto = parseFloat(String(valInput ? valInput.value : '').replace(',', '.'));
+        const dataGasto = (dataInput && dataInput.value) ? dataInput.value : hojeISO();
+        const pago = pagoInput ? Boolean(pagoInput.checked) : true;
+        const mesReferencia = String(dataGasto).slice(0, 7) || document.getElementById('mes-filtro').value || mesAtualSistema();
 
-      if (!descricao) {
-        alert('Informe a descrição do gasto.');
-        return;
-      }
-      if (isNaN(valorBruto) || valorBruto <= 0) {
-        alert('Digite um valor maior que zero.');
-        return;
-      }
+        if (!descricao) {
+          notificar('atencao', 'Informe a descrição do gasto.');
+          return;
+        }
+        if (isNaN(valorBruto) || valorBruto <= 0) {
+          notificar('atencao', 'Digite um valor maior que zero.');
+          return;
+        }
+        if (pago && valorBruto > saldoCarteiraAtual + 0.0001) {
+          notificar('atencao', `Saldo insuficiente na carteira (${fmt(saldoCarteiraAtual)}).`);
+          return;
+        }
 
-      if (pago && valorBruto > saldoCarteiraAtual + 0.0001) {
-        alert(`Saldo insuficiente na carteira (${fmt(saldoCarteiraAtual)}).`);
-        return;
-      }
+        if (msgEl) msgEl.innerText = '';
 
-      if (msgEl) msgEl.innerText = '';
+        const { error } = await sb.from('despesas').insert([{
+          mes_referencia: mesReferencia,
+          descricao,
+          categoria: 'Carteira',
+          valor: Math.abs(valorBruto),
+          parcela_info: null,
+          data_vencimento: dataGasto,
+          pago,
+          data_pagamento: pago ? dataGasto : null
+        }]);
 
-      const { error } = await sb.from('despesas').insert([{
-        mes_referencia: mesReferencia,
-        descricao,
-        valor: Math.abs(valorBruto),
-        parcela_info: null,
-        data_vencimento: dataGasto,
-        pago,
-        data_pagamento: pago ? dataGasto : null
-      }]);
+        if (error) {
+          if (msgEl) msgEl.innerText = 'Erro ao lançar gasto em Contas e Cartões: ' + error.message;
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
 
-      if (error) {
-        if (msgEl) msgEl.innerText = 'Erro ao lançar gasto em Contas e Cartões: ' + error.message;
-        return;
-      }
+        if (descInput) descInput.value = '';
+        if (valInput) valInput.value = '';
+        if (dataInput) dataInput.value = hojeISO();
+        if (msgEl) {
+          msgEl.innerText = `Gasto de ${fmt(valorBruto)} enviado para Contas e Cartões (${formatarDataBR(dataGasto)}).`;
+        }
 
-      if (descInput) descInput.value = '';
-      if (valInput) valInput.value = '';
-      if (dataInput) dataInput.value = hojeISO();
-      if (msgEl) {
-        msgEl.innerText = `Gasto de ${fmt(valorBruto)} enviado para Contas e Cartões (${formatarDataBR(dataGasto)}).`;
-      }
+        notificar('sucesso', 'Despesa cadastrada e carteira atualizada.');
 
-      if (document.getElementById('mes-filtro').value !== mesReferencia) {
-        irParaMes(mesReferencia);
-      } else {
-        await carregarDados();
-      }
+        if (document.getElementById('mes-filtro').value !== mesReferencia) {
+          irParaMes(mesReferencia);
+        } else {
+          await carregarDados(false);
+        }
+      }, 'btn-gasto-carteira');
     }
 
     async function sincronizarCarteiraComCofrinho(descricao, valorPositivo, isResgate, mesRef) {
@@ -803,11 +1028,7 @@
       }]);
 
       if (error) {
-        alert(
-          isResgate
-            ? 'O resgate foi registrado no cofrinho, mas não foi possível devolver o valor para a carteira: ' + error.message
-            : 'O aporte foi salvo no cofrinho, mas não foi possível descontar da carteira automaticamente: ' + error.message
-        );
+        notificar('erro', 'Não foi possível salvar o ajuste na carteira.');
         return false;
       }
       return true;
@@ -815,85 +1036,88 @@
 
     async function transferirCarteiraParaCofrinho() {
       if (!sb) return;
-      const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
-      const descInput = document.getElementById('transf-cofre-desc');
-      const valInput = document.getElementById('transf-cofre-val');
-      const pctInput = document.getElementById('transf-cofre-pct');
-      const destinoSelect = document.getElementById('transf-cofre-destino');
-      const msgEl = document.getElementById('transf-cofre-msg');
+      await executarComEstado('Atualizando carteira.', async () => {
+        const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
+        const descInput = document.getElementById('transf-cofre-desc');
+        const valInput = document.getElementById('transf-cofre-val');
+        const pctInput = document.getElementById('transf-cofre-pct');
+        const destinoSelect = document.getElementById('transf-cofre-destino');
+        const msgEl = document.getElementById('transf-cofre-msg');
 
-      const valorBruto = parseFloat(String(valInput ? valInput.value : '').replace(',', '.'));
-      const pctNum = parseFloat(String(pctInput ? pctInput.value : '100').replace(',', '.'));
-      const destinoId = destinoSelect ? destinoSelect.value : '';
-      const itemAlvo = destinoId ? movimentosCofrinho.find((m) => String(m.id) === String(destinoId)) : null;
-      const descricao = (descInput ? descInput.value.trim() : '') || (itemAlvo ? itemAlvo.descricao : '');
+        const valorBruto = parseFloat(String(valInput ? valInput.value : '').replace(',', '.'));
+        const pctNum = parseFloat(String(pctInput ? pctInput.value : '100').replace(',', '.'));
+        const destinoId = destinoSelect ? destinoSelect.value : '';
+        const itemAlvo = destinoId ? movimentosCofrinho.find((m) => String(m.id) === String(destinoId)) : null;
+        const descricao = (descInput ? descInput.value.trim() : '') || (itemAlvo ? itemAlvo.descricao : '');
 
-      if (isNaN(valorBruto) || valorBruto <= 0) {
-        alert('Digite um valor maior que zero para transferir.');
-        return;
-      }
-      if (!descricao && !itemAlvo) {
-        alert('Informe uma descrição ou escolha um cofre de destino.');
-        return;
-      }
-      if (valorBruto > saldoCarteiraAtual + 0.0001) {
-        alert(`Saldo insuficiente na carteira (${fmt(saldoCarteiraAtual)}).`);
-        return;
-      }
-
-      if (msgEl) msgEl.innerText = '';
-
-      const { error: errCarteira } = await sb.from('carteira_ajustes').insert([{
-        mes_referencia: mes,
-        descricao: `Transferência p/ Cofrinho: ${descricao}`,
-        valor: -Math.abs(valorBruto)
-      }]);
-
-      if (errCarteira) {
-        if (msgEl) msgEl.innerText = 'Erro ao descontar da carteira: ' + errCarteira.message;
-        return;
-      }
-
-      if (itemAlvo) {
-        const calc = window.CofrinhoCDI.calcularItem(itemAlvo, 0);
-        const novoPrincipal = Number((calc.saldoAtual + valorBruto).toFixed(4));
-        const { error: errCofre } = await sb
-          .from('cofrinho_movimentos')
-          .update({
-            descricao: descricao || itemAlvo.descricao,
-            valor_inicial: novoPrincipal,
-            data_inicio: hojeISO()
-          })
-          .eq('id', itemAlvo.id);
-
-        if (errCofre) {
-          if (msgEl) msgEl.innerText = 'Valor saiu da carteira, mas falhou ao atualizar o cofre: ' + errCofre.message;
-          await carregarDados();
+        if (isNaN(valorBruto) || valorBruto <= 0) {
+          notificar('atencao', 'Digite um valor maior que zero para transferir.');
           return;
         }
-      } else {
-        const pctSeguro = isNaN(pctNum) || pctNum <= 0 ? 100 : pctNum;
-        const { error: errCofre } = await sb.from('cofrinho_movimentos').insert([{
-          descricao,
-          valor_inicial: Math.abs(valorBruto),
-          percentual_cdi: pctSeguro,
-          data_inicio: hojeISO()
+        if (!descricao && !itemAlvo) {
+          notificar('atencao', 'Informe uma descrição ou escolha um cofre de destino.');
+          return;
+        }
+        if (valorBruto > saldoCarteiraAtual + 0.0001) {
+          notificar('atencao', `Saldo insuficiente na carteira (${fmt(saldoCarteiraAtual)}).`);
+          return;
+        }
+
+        if (msgEl) msgEl.innerText = '';
+
+        const { error: errCarteira } = await sb.from('carteira_ajustes').insert([{
+          mes_referencia: mes,
+          descricao: `Transferência p/ Cofrinho: ${descricao}`,
+          valor: -Math.abs(valorBruto)
         }]);
 
-        if (errCofre) {
-          if (msgEl) msgEl.innerText = 'Valor saiu da carteira, mas falhou ao criar no cofrinho: ' + errCofre.message;
-          await carregarDados();
+        if (errCarteira) {
+          notificar('erro', 'Não foi possível salvar.');
           return;
         }
-      }
 
-      if (descInput) descInput.value = '';
-      if (valInput) valInput.value = '';
-      if (pctInput) pctInput.value = '100';
-      if (destinoSelect) destinoSelect.value = '';
-      if (msgEl) msgEl.innerText = `Transferido ${fmt(valorBruto)} da carteira para o cofrinho!`;
+        if (itemAlvo) {
+          const calc = window.CofrinhoCDI.calcularItem(itemAlvo, 0);
+          const novoPrincipal = Number((calc.saldoAtual + valorBruto).toFixed(4));
+          const { error: errCofre } = await sb
+            .from('cofrinho_movimentos')
+            .update({
+              descricao: descricao || itemAlvo.descricao,
+              valor_inicial: novoPrincipal,
+              data_inicio: hojeISO()
+            })
+            .eq('id', itemAlvo.id);
 
-      await carregarDados();
+          if (errCofre) {
+            notificar('erro', 'Não foi possível salvar.');
+            await carregarDados(false);
+            return;
+          }
+        } else {
+          const pctSeguro = isNaN(pctNum) || pctNum <= 0 ? 100 : pctNum;
+          const { error: errCofre } = await sb.from('cofrinho_movimentos').insert([{
+            descricao,
+            valor_inicial: Math.abs(valorBruto),
+            percentual_cdi: pctSeguro,
+            data_inicio: hojeISO()
+          }]);
+
+          if (errCofre) {
+            notificar('erro', 'Não foi possível salvar.');
+            await carregarDados(false);
+            return;
+          }
+        }
+
+        if (descInput) descInput.value = '';
+        if (valInput) valInput.value = '';
+        if (pctInput) pctInput.value = '100';
+        if (destinoSelect) destinoSelect.value = '';
+        if (msgEl) msgEl.innerText = `Transferido ${fmt(valorBruto)} da carteira para o cofrinho!`;
+
+        notificar('sucesso', 'Transferência concluída e carteira atualizada.');
+        await carregarDados(false);
+      }, 'btn-transf-cofre');
     }
 
     function cancelarSelecaoCofrinho() {
@@ -963,8 +1187,8 @@
           ? (isResgate ? 'Confirmar Resgate' : 'Confirmar Aporte')
           : (isResgate ? 'Registrar Resgate' : 'Guardar no Cofrinho');
         btnSalvar.className = isResgate
-          ? 'flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors'
-          : 'flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
+          ? 'flex-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium transition-colors'
+          : 'flex-1 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
       }
       if (btnCancelar) {
         btnCancelar.style.display = 'inline-block';
@@ -1077,7 +1301,8 @@
 
     aplicarTema(localStorage.getItem('tema_dashboard') || 'light');
 
-    function navegarTela(tela) {
+    // 4. NAVEGAÇÃO COM HISTÓRICO DO NAVEGADOR (pushState + popstate)
+    function aplicarTelaNaUI(tela) {
       telaAtual = tela;
       const telas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho', 'backup'];
       telas.forEach((t) => {
@@ -1094,6 +1319,7 @@
       if (tela === 'visao') {
         atualizarGrafico(...ultimosDadosGrafico);
         atualizarPatrimonioVisaoGeral();
+        renderizarHistorico();
       }
       if (tela === 'ganhos') {
         const entData = document.getElementById('ent-data');
@@ -1122,6 +1348,25 @@
         atualizarValoresCofrinhoVivo();
       }
     }
+
+    function navegarTela(tela, options = {}) {
+      const telasValidas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho', 'backup'];
+      const destino = telasValidas.includes(tela) ? tela : 'visao';
+      aplicarTelaNaUI(destino);
+
+      if (!options.fromPopState && window.history && window.history.pushState) {
+        const estadoAtual = window.history.state;
+        if (!estadoAtual || estadoAtual.tela !== destino) {
+          window.history.pushState({ tela: destino }, '', `#${destino}`);
+        }
+      }
+    }
+
+    window.addEventListener('popstate', (event) => {
+      const hashTela = (window.location.hash || '').replace(/^#/, '');
+      const telaDestino = (event.state && event.state.tela) || hashTela || 'visao';
+      aplicarTelaNaUI(telaDestino);
+    });
 
     function mostrarTelaResetSenha() {
       emRecuperacaoSenha = true;
@@ -1233,100 +1478,121 @@
 
     async function login() {
       if (!sb) return;
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        document.getElementById('login-error').innerText = 'E-mail ou senha inválidos.';
-      } else {
-        mostrarApp();
-      }
+      await executarComEstado('Carregando informações.', async () => {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          document.getElementById('login-error').innerText = 'E-mail ou senha inválidos.';
+          notificar('erro', 'E-mail ou senha inválidos.');
+        } else {
+          notificar('sucesso', 'Sessão iniciada.');
+          mostrarApp();
+        }
+      }, 'btn-auth-submit');
     }
 
     async function criarConta() {
       if (!sb) return;
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
+      await executarComEstado('Salvando lançamento.', async () => {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
 
-      if (!email || !password) {
-        document.getElementById('login-error').innerText = 'Preencha e-mail e senha.';
-        return;
-      }
-
-      const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: window.location.origin + window.location.pathname
+        if (!email || !password) {
+          document.getElementById('login-error').innerText = 'Preencha e-mail e senha.';
+          notificar('atencao', 'Preencha e-mail e senha.');
+          return;
         }
-      });
 
-      if (error) {
-        document.getElementById('login-error').innerText = error.message || 'Não foi possível criar a conta.';
-        return;
-      }
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin + window.location.pathname
+          }
+        });
 
-      if (data.session) {
-        mostrarApp();
-      } else {
-        document.getElementById('login-info').innerText = 'Conta criada! Verifique seu e-mail para confirmar o cadastro antes de entrar.';
-      }
+        if (error) {
+          document.getElementById('login-error').innerText = error.message || 'Não foi possível criar a conta.';
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+
+        if (data.session) {
+          notificar('sucesso', 'Conta criada com sucesso.');
+          mostrarApp();
+        } else {
+          document.getElementById('login-info').innerText = 'Conta criada! Verifique seu e-mail para confirmar o cadastro antes de entrar.';
+          notificar('sucesso', 'Conta criada! Confirme seu e-mail.');
+        }
+      }, 'btn-auth-submit');
     }
 
     async function recuperarSenha() {
       if (!sb) return;
-      const email = document.getElementById('email').value.trim();
+      await executarComEstado('Carregando informações.', async () => {
+        const email = document.getElementById('email').value.trim();
 
-      if (!email) {
-        document.getElementById('login-error').innerText = 'Digite seu e-mail para enviar o link.';
-        return;
-      }
+        if (!email) {
+          document.getElementById('login-error').innerText = 'Digite seu e-mail para enviar o link.';
+          notificar('atencao', 'Digite seu e-mail para enviar o link.');
+          return;
+        }
 
-      const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname
-      });
+        const { error } = await sb.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
 
-      if (error) {
-        document.getElementById('login-error').innerText = error.message || 'Erro ao enviar o e-mail de recuperação.';
-        return;
-      }
+        if (error) {
+          document.getElementById('login-error').innerText = error.message || 'Erro ao enviar o e-mail de recuperação.';
+          notificar('erro', 'Não foi possível enviar o link.');
+          return;
+        }
 
-      document.getElementById('login-info').innerText = 'Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha.';
+        document.getElementById('login-info').innerText = 'Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha.';
+        notificar('sucesso', 'Link de recuperação enviado.');
+      }, 'btn-auth-submit');
     }
 
     async function salvarNovaSenha() {
       if (!sb) return;
-      const novaSenha = document.getElementById('new-password').value;
-      const confirmaSenha = document.getElementById('confirm-password').value;
-      document.getElementById('reset-error').innerText = '';
-      document.getElementById('reset-info').innerText = '';
+      await executarComEstado('Salvando lançamento.', async () => {
+        const novaSenha = document.getElementById('new-password').value;
+        const confirmaSenha = document.getElementById('confirm-password').value;
+        document.getElementById('reset-error').innerText = '';
+        document.getElementById('reset-info').innerText = '';
 
-      if (!novaSenha || novaSenha.length < 6) {
-        document.getElementById('reset-error').innerText = 'A nova senha deve ter pelo menos 6 caracteres.';
-        return;
-      }
+        if (!novaSenha || novaSenha.length < 6) {
+          document.getElementById('reset-error').innerText = 'A nova senha deve ter pelo menos 6 caracteres.';
+          notificar('atencao', 'A senha deve ter no mínimo 6 caracteres.');
+          return;
+        }
 
-      if (novaSenha !== confirmaSenha) {
-        document.getElementById('reset-error').innerText = 'As senhas não coincidem.';
-        return;
-      }
+        if (novaSenha !== confirmaSenha) {
+          document.getElementById('reset-error').innerText = 'As senhas não coincidem.';
+          notificar('atencao', 'As senhas não coincidem.');
+          return;
+        }
 
-      const { error } = await sb.auth.updateUser({ password: novaSenha });
+        const { error } = await sb.auth.updateUser({ password: novaSenha });
 
-      if (error) {
-        document.getElementById('reset-error').innerText = error.message || 'Não foi possível atualizar a senha.';
-        return;
-      }
+        if (error) {
+          document.getElementById('reset-error').innerText = error.message || 'Não foi possível atualizar a senha.';
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
 
-      emRecuperacaoSenha = false;
-      document.getElementById('new-password').value = '';
-      document.getElementById('confirm-password').value = '';
-      document.getElementById('reset-info').innerText = 'Senha atualizada com sucesso! A abrir o painel...';
+        emRecuperacaoSenha = false;
+        document.getElementById('new-password').value = '';
+        document.getElementById('confirm-password').value = '';
+        document.getElementById('reset-info').innerText = 'Senha atualizada com sucesso! A abrir o painel...';
+        notificar('sucesso', 'Senha atualizada com sucesso.');
 
-      setTimeout(() => {
-        window.history.replaceState(null, '', window.location.pathname);
-        mostrarApp();
-      }, 900);
+        setTimeout(() => {
+          window.history.replaceState(null, '', window.location.pathname);
+          mostrarApp();
+        }, 900);
+      }, 'btn-salvar-senha');
     }
 
     async function logout() {
@@ -1340,7 +1606,16 @@
       document.getElementById('reset-password-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
       window.CofrinhoCDI.getTaxaAnual();
-      navegarTela(telaAtual);
+
+      const hashInicial = (window.location.hash || '').replace(/^#/, '');
+      const telaInicial = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho', 'backup'].includes(hashInicial)
+        ? hashInicial
+        : telaAtual;
+
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({ tela: telaInicial }, '', `#${telaInicial}`);
+      }
+      aplicarTelaNaUI(telaInicial);
       carregarDados();
     }
 
@@ -1361,56 +1636,177 @@
 
     async function salvarEdicao(tabela, id) {
       if (!sb) return;
-      const valInput = document.getElementById(`edit-val-${tabela}-${id}`);
-      const descInput = document.getElementById(`edit-desc-${tabela}-${id}`);
-      if (!valInput || !descInput) return;
+      await executarComEstado('Salvando lançamento.', async () => {
+        const valInput = document.getElementById(`edit-val-${tabela}-${id}`);
+        const descInput = document.getElementById(`edit-desc-${tabela}-${id}`);
+        if (!valInput || !descInput) return;
 
-      const novaDescricao = descInput.value.trim();
-      const novoValor = parseFloat(String(valInput.value).replace(',', '.'));
+        const novaDescricao = descInput.value.trim();
+        const novoValor = parseFloat(String(valInput.value).replace(',', '.'));
 
-      if (!novaDescricao) {
-        alert('A descrição não pode ficar vazia.');
-        return;
-      }
-      if (isNaN(novoValor)) {
-        alert('Digite um valor numérico válido.');
-        return;
-      }
+        if (!novaDescricao) {
+          notificar('atencao', 'A descrição não pode ficar vazia.');
+          return;
+        }
+        if (isNaN(novoValor)) {
+          notificar('atencao', 'Digite um valor numérico válido.');
+          return;
+        }
 
-      const payload = {
-        descricao: novaDescricao,
-        valor: novoValor
-      };
-
-      if (tabela === 'entradas') {
-        const dataInput = document.getElementById(`edit-data-${tabela}-${id}`);
-        payload.data_recebimento = dataInput && dataInput.value ? dataInput.value : null;
-      }
-
-      if (tabela === 'despesas') {
-        const parcInput = document.getElementById(`edit-parc-${tabela}-${id}`);
-        const vencInput = document.getElementById(`edit-venc-${tabela}-${id}`);
-        payload.parcela_info = parcInput ? parcInput.value.trim() || null : null;
-        payload.data_vencimento = vencInput && vencInput.value ? vencInput.value : null;
-      }
-
-      let { error } = await sb.from(tabela).update(payload).eq('id', id);
-
-      if (error && tabela === 'entradas' && String(error.message || '').includes('data_recebimento')) {
-        const resFallback = await sb.from(tabela).update({
+        const payload = {
           descricao: novaDescricao,
           valor: novoValor
-        }).eq('id', id);
-        error = resFallback.error;
+        };
+
+        if (tabela === 'entradas') {
+          const dataInput = document.getElementById(`edit-data-${tabela}-${id}`);
+          payload.data_recebimento = dataInput && dataInput.value ? dataInput.value : null;
+        }
+
+        if (tabela === 'despesas') {
+          const catInput = document.getElementById(`edit-cat-${tabela}-${id}`);
+          const parcInput = document.getElementById(`edit-parc-${tabela}-${id}`);
+          const vencInput = document.getElementById(`edit-venc-${tabela}-${id}`);
+          if (catInput) payload.categoria = catInput.value.trim() || null;
+          payload.parcela_info = parcInput ? parcInput.value.trim() || null : null;
+          payload.data_vencimento = vencInput && vencInput.value ? vencInput.value : null;
+        }
+
+        let { error } = await sb.from(tabela).update(payload).eq('id', id);
+
+        if (error && tabela === 'entradas' && String(error.message || '').includes('data_recebimento')) {
+          const resFallback = await sb.from(tabela).update({
+            descricao: novaDescricao,
+            valor: novoValor
+          }).eq('id', id);
+          error = resFallback.error;
+        }
+
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+
+        editandoItem = null;
+        notificar('sucesso', 'Lançamento atualizado.');
+        await carregarDados(false);
+      });
+    }
+
+    // 3. CONSULTA: FILTROS, ORDENAÇÃO E HISTÓRICO DE MOVIMENTAÇÕES
+    function atualizarOpcoesCategoria() {
+      const selectCat = document.getElementById('filtro-desp-categoria');
+      if (!selectCat) return;
+      const valorAtual = selectCat.value;
+
+      const categorias = Array.from(new Set(
+        despesasAtuais
+          .map((d) => String(d.categoria || '').trim())
+          .filter(Boolean)
+      )).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+      selectCat.innerHTML =
+        `<option value="">Todas as categorias</option>` +
+        categorias.map((cat) => `<option value="${escaparHTML(cat)}">${escaparHTML(cat)}</option>`).join('');
+
+      if (valorAtual && categorias.includes(valorAtual)) {
+        selectCat.value = valorAtual;
+      } else {
+        selectCat.value = '';
+      }
+    }
+
+    function obterDespesasFiltradasEOrdenadas() {
+      const busca = (document.getElementById('filtro-desp-busca')?.value || '').trim().toLowerCase();
+      const catSel = document.getElementById('filtro-desp-categoria')?.value || '';
+      const statusSel = document.getElementById('filtro-desp-status')?.value || 'todas';
+      const ordemSel = document.getElementById('ordenar-desp')?.value || 'vencimento_asc';
+
+      const filtradas = despesasAtuais.filter((d) => {
+        const descMatch = !busca || String(d.descricao || '').toLowerCase().includes(busca);
+        const catItem = String(d.categoria || '').trim();
+        const catMatch = !catSel || catItem === catSel;
+        const statusMatch =
+          statusSel === 'todas' ||
+          (statusSel === 'pagas' && Boolean(d.pago)) ||
+          (statusSel === 'pendentes' && !Boolean(d.pago));
+        return descMatch && catMatch && statusMatch;
+      });
+
+      return filtradas.sort((a, b) => {
+        if (ordemSel === 'valor_desc') return Number(b.valor) - Number(a.valor);
+        if (ordemSel === 'valor_asc') return Number(a.valor) - Number(b.valor);
+        const da = String(a.data_vencimento || '9999-12-31');
+        const db = String(b.data_vencimento || '9999-12-31');
+        if (ordemSel === 'vencimento_desc') return db.localeCompare(da);
+        return da.localeCompare(db);
+      });
+    }
+
+    function renderizarHistorico() {
+      const ul = document.getElementById('lista-historico');
+      const contador = document.getElementById('historico-total-itens');
+      if (!ul) return;
+
+      const eventos = [];
+
+      entradasAtuais.forEach((e) => {
+        eventos.push({
+          tipo: 'Ganho',
+          badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+          valorClass: 'text-emerald-600 dark:text-emerald-400',
+          descricao: e.descricao,
+          dataISO: e.data_recebimento || `${document.getElementById('mes-filtro').value}-01`,
+          valor: Number(e.valor)
+        });
+      });
+
+      despesasAtuais.forEach((d) => {
+        eventos.push({
+          tipo: d.pago ? 'Conta Paga' : 'Conta Pendente',
+          badgeClass: d.pago
+            ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            : 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
+          valorClass: 'text-rose-600 dark:text-rose-400',
+          descricao: `${d.descricao}${d.categoria ? ` [${d.categoria}]` : ''}`,
+          dataISO: d.data_vencimento || `${document.getElementById('mes-filtro').value}-01`,
+          valor: -Math.abs(Number(d.valor))
+        });
+      });
+
+      ajustesAtuais.forEach((a) => {
+        const val = Number(a.valor);
+        eventos.push({
+          tipo: 'Carteira',
+          badgeClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+          valorClass: val >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
+          descricao: a.descricao,
+          dataISO: `${document.getElementById('mes-filtro').value}-01`,
+          valor: val
+        });
+      });
+
+      eventos.sort((a, b) => String(b.dataISO).localeCompare(String(a.dataISO)));
+
+      if (contador) {
+        contador.innerText = `${eventos.length} registro(s)`;
       }
 
-      if (error) {
-        alert('Não foi possível salvar as alterações: ' + error.message);
+      if (!eventos.length) {
+        ul.innerHTML = `<li class="py-4 text-center text-slate-400">Nenhuma movimentação registrada neste mês.</li>`;
         return;
       }
 
-      editandoItem = null;
-      await carregarDados();
+      ul.innerHTML = eventos.slice(0, 12).map((ev) => `
+        <li class="py-2.5 flex justify-between items-center gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded ${ev.badgeClass}">${escaparHTML(ev.tipo)}</span>
+            <span class="font-medium">${escaparHTML(ev.descricao)}</span>
+            <span class="text-xs text-slate-400">${formatarDataBR(ev.dataISO) || ''}</span>
+          </div>
+          <span class="font-semibold ${ev.valorClass}">${ev.valor >= 0 ? '+' : ''}${fmt(ev.valor)}</span>
+        </li>
+      `).join('');
     }
 
     function renderizarListas() {
@@ -1424,7 +1820,7 @@
                   <input
                     id="edit-desc-entradas-${e.id}"
                     type="text"
-                    value="${String(e.descricao).replace(/"/g, '&quot;')}"
+                    value="${escaparHTML(e.descricao)}"
                     onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
                     class="flex-1 min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                   />
@@ -1453,7 +1849,7 @@
             return `
               <li class="py-2.5 flex justify-between items-center gap-2">
                 <div>
-                  <span class="font-medium">${e.descricao}</span>
+                  <span class="font-medium">${escaparHTML(e.descricao)}</span>
                   ${dataFmt ? `<span class="ml-2 text-xs text-slate-500 dark:text-slate-400">• Recebido em ${dataFmt}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-2.5">
@@ -1466,8 +1862,10 @@
           }).join('')
         : `<li class="py-4 text-center text-slate-400">Nenhum ganho lançado neste mês.</li>`;
 
-      document.getElementById('lista-despesas').innerHTML = despesasAtuais.length
-        ? despesasAtuais.map(d => {
+      const despesasVisiveis = obterDespesasFiltradasEOrdenadas();
+
+      document.getElementById('lista-despesas').innerHTML = despesasVisiveis.length
+        ? despesasVisiveis.map(d => {
             const emEdicao = editandoItem && editandoItem.tabela === 'despesas' && editandoItem.id === d.id;
             const vencFmt = formatarDataBR(d.data_vencimento);
             if (emEdicao) {
@@ -1478,9 +1876,17 @@
                     <input
                       id="edit-desc-despesas-${d.id}"
                       type="text"
-                      value="${String(d.descricao).replace(/"/g, '&quot;')}"
+                      value="${escaparHTML(d.descricao)}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="flex-1 min-w-[120px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
+                    />
+                    <input
+                      id="edit-cat-despesas-${d.id}"
+                      type="text"
+                      placeholder="Categoria"
+                      value="${escaparHTML(d.categoria || '')}"
+                      onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
+                      class="w-28 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -1488,7 +1894,7 @@
                       id="edit-parc-despesas-${d.id}"
                       type="text"
                       placeholder="ex: 04 de 10"
-                      value="${String(d.parcela_info || '').replace(/"/g, '&quot;')}"
+                      value="${escaparHTML(d.parcela_info || '')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-20 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -1517,8 +1923,9 @@
               <li class="py-2.5 flex justify-between items-center gap-2 ${d.pago ? 'text-slate-400 dark:text-slate-500' : ''}">
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <input type="checkbox" ${d.pago ? 'checked' : ''} onchange="togglePago(${d.id}, ${!d.pago})" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
-                  <span class="font-medium ${d.pago ? 'line-through' : ''}">${d.descricao}</span>
-                  ${d.parcela_info ? `<span class="text-xs text-slate-500 dark:text-slate-400 ${d.pago ? 'line-through' : ''}">• ${d.parcela_info}</span>` : ''}
+                  <span class="font-medium ${d.pago ? 'line-through' : ''}">${escaparHTML(d.descricao)}</span>
+                  ${d.categoria ? `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 ${d.pago ? 'line-through' : ''}">${escaparHTML(d.categoria)}</span>` : ''}
+                  ${d.parcela_info ? `<span class="text-xs text-slate-500 dark:text-slate-400 ${d.pago ? 'line-through' : ''}">• ${escaparHTML(d.parcela_info)}</span>` : ''}
                   ${vencFmt ? `<span class="text-xs text-slate-500 dark:text-slate-400 ${d.pago ? 'line-through' : ''}">• Venc. ${vencFmt}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-2.5">
@@ -1529,391 +1936,481 @@
               </li>
             `;
           }).join('')
-        : `<li class="py-4 text-center text-slate-400">Nenhuma conta ou gasto lançado neste mês.</li>`;
+        : `<li class="py-4 text-center text-slate-400">Nenhuma conta encontrada com os filtros atuais.</li>`;
     }
 
-    async function carregarDados() {
+    async function carregarDados(exibirBanner = true) {
       if (!sb) return;
-      const mes = document.getElementById('mes-filtro').value;
-      atualizarIndicadorPeriodo(mes);
+      const executar = async () => {
+        const mes = document.getElementById('mes-filtro').value;
+        atualizarIndicadorPeriodo(mes);
 
-      let resEntradas = await sb
-        .from('entradas')
-        .select('*')
-        .eq('mes_referencia', mes)
-        .order('data_recebimento', { ascending: true, nullsFirst: false })
-        .order('id', { ascending: true });
-
-      if (resEntradas.error) {
-        resEntradas = await sb
+        let resEntradas = await sb
           .from('entradas')
           .select('*')
           .eq('mes_referencia', mes)
+          .order('data_recebimento', { ascending: true, nullsFirst: false })
           .order('id', { ascending: true });
-      }
 
-      const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
-
-      entradasAtuais = resEntradas.data || [];
-      despesasAtuais = despesas || [];
-
-      ajustesAtuais = [];
-      const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
-      if (!resCart.error && Array.isArray(resCart.data)) {
-        ajustesAtuais = resCart.data;
-        document.getElementById('cart-msg').innerText = '';
-      } else {
-        document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
-      }
-
-      const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
-      if (!resCofre.error && Array.isArray(resCofre.data)) {
-        movimentosCofrinho = resCofre.data;
-        if (document.getElementById('cofre-msg')) document.getElementById('cofre-msg').innerText = '';
-      } else if (document.getElementById('cofre-msg')) {
-        document.getElementById('cofre-msg').innerText = 'Crie a tabela cofrinho_movimentos no SQL Editor do Supabase para salvar seus depósitos.';
-      }
-
-      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
-      const faltaPagar = totalDespesas - totalPago;
-      const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
-      const totalAjustesCarteira = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
-
-      const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
-      saldoCarteiraAtual = valorRealCarteira;
-      const disponivelAposPendencias = valorRealCarteira - faltaPagar;
-
-      document.getElementById('card-ganhos').innerText = fmt(totalGanhos);
-      document.getElementById('card-despesas').innerText = fmt(totalDespesas);
-      document.getElementById('card-pendente').innerText = fmt(faltaPagar);
-      document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
-      document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
-      document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
-
-      const elDespMetaGanhos = document.getElementById('desp-meta-ganhos');
-      const elDespTotalMes = document.getElementById('desp-total-mes');
-      const elDespDifGanhos = document.getElementById('desp-dif-ganhos');
-      const diferencaGanhos = Number((totalGanhos - totalDespesas).toFixed(2));
-
-      if (elDespMetaGanhos) elDespMetaGanhos.innerText = fmt(totalGanhos);
-      if (elDespTotalMes) elDespTotalMes.innerText = fmt(totalDespesas);
-      if (elDespDifGanhos) {
-        if (diferencaGanhos > 0) {
-          elDespDifGanhos.innerText = `Falta ${fmt(diferencaGanhos)} p/ igualar`;
-        } else if (diferencaGanhos < 0) {
-          elDespDifGanhos.innerText = `Excede ${fmt(Math.abs(diferencaGanhos))} dos ganhos`;
-        } else {
-          elDespDifGanhos.innerText = 'Igual aos ganhos (R$ 0,00)';
+        if (resEntradas.error) {
+          resEntradas = await sb
+            .from('entradas')
+            .select('*')
+            .eq('mes_referencia', mes)
+            .order('id', { ascending: true });
         }
+
+        const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
+
+        entradasAtuais = resEntradas.data || [];
+        despesasAtuais = despesas || [];
+
+        ajustesAtuais = [];
+        const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
+        if (!resCart.error && Array.isArray(resCart.data)) {
+          ajustesAtuais = resCart.data;
+          document.getElementById('cart-msg').innerText = '';
+        } else {
+          document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
+        }
+
+        const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
+        if (!resCofre.error && Array.isArray(resCofre.data)) {
+          movimentosCofrinho = resCofre.data;
+          if (document.getElementById('cofre-msg')) document.getElementById('cofre-msg').innerText = '';
+        } else if (document.getElementById('cofre-msg')) {
+          document.getElementById('cofre-msg').innerText = 'Crie a tabela cofrinho_movimentos no SQL Editor do Supabase para salvar seus depósitos.';
+        }
+
+        const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+        const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
+        const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
+        const faltaPagar = totalDespesas - totalPago;
+        const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
+        const totalAjustesCarteira = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
+
+        const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
+        saldoCarteiraAtual = valorRealCarteira;
+        const disponivelAposPendencias = valorRealCarteira - faltaPagar;
+
+        document.getElementById('card-ganhos').innerText = fmt(totalGanhos);
+        document.getElementById('card-despesas').innerText = fmt(totalDespesas);
+        document.getElementById('card-pendente').innerText = fmt(faltaPagar);
+        document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
+        document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
+        document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
+
+        const elDespMetaGanhos = document.getElementById('desp-meta-ganhos');
+        const elDespTotalMes = document.getElementById('desp-total-mes');
+        const elDespDifGanhos = document.getElementById('desp-dif-ganhos');
+        const diferencaGanhos = Number((totalGanhos - totalDespesas).toFixed(2));
+
+        if (elDespMetaGanhos) elDespMetaGanhos.innerText = fmt(totalGanhos);
+        if (elDespTotalMes) elDespTotalMes.innerText = fmt(totalDespesas);
+        if (elDespDifGanhos) {
+          if (diferencaGanhos > 0) {
+            elDespDifGanhos.innerText = `Falta ${fmt(diferencaGanhos)} p/ igualar`;
+          } else if (diferencaGanhos < 0) {
+            elDespDifGanhos.innerText = `Excede ${fmt(Math.abs(diferencaGanhos))} dos ganhos`;
+          } else {
+            elDespDifGanhos.innerText = 'Igual aos ganhos (R$ 0,00)';
+          }
+        }
+
+        document.getElementById('carteira-valor-real').innerText = fmt(valorRealCarteira);
+        document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
+        document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
+
+        document.getElementById('resumo-pago').innerText = fmt(totalPago);
+        document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
+
+        atualizarOpcoesCategoria();
+        renderizarListas();
+        renderizarCofrinho();
+        renderizarHistorico();
+        atualizarIndicadorCarteiraCofrinho();
+
+        document.getElementById('lista-carteira').innerHTML = ajustesAtuais.length
+          ? ajustesAtuais.map(a => {
+              const valNum = Number(a.valor);
+              const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+              return `
+                <li class="py-2.5 flex justify-between items-center">
+                  <span>${escaparHTML(a.descricao)}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="font-semibold ${cor}">${fmt(valNum)}</span>
+                    <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                  </div>
+                </li>
+              `;
+            }).join('')
+          : `<li class="py-4 text-center text-slate-400">Sem ajustes manuais neste mês. O saldo real reflete Ganhos menos Contas Pagas.</li>`;
+
+        atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
+      };
+
+      if (exibirBanner) {
+        await executarComEstado('Carregando informações.', executar);
+      } else {
+        await executar();
       }
-
-      document.getElementById('carteira-valor-real').innerText = fmt(valorRealCarteira);
-      document.getElementById('carteira-apos-pendencias').innerText = fmt(disponivelAposPendencias);
-      document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
-
-      document.getElementById('resumo-pago').innerText = fmt(totalPago);
-      document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
-
-      renderizarListas();
-      renderizarCofrinho();
-      atualizarIndicadorCarteiraCofrinho();
-
-      document.getElementById('lista-carteira').innerHTML = ajustesAtuais.length
-        ? ajustesAtuais.map(a => {
-            const valNum = Number(a.valor);
-            const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
-            return `
-              <li class="py-2.5 flex justify-between items-center">
-                <span>${a.descricao}</span>
-                <div class="flex items-center gap-3">
-                  <span class="font-semibold ${cor}">${fmt(valNum)}</span>
-                  <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-                </div>
-              </li>
-            `;
-          }).join('')
-        : `<li class="py-4 text-center text-slate-400">Sem ajustes manuais neste mês. O saldo real reflete Ganhos menos Contas Pagas.</li>`;
-
-      atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
     }
 
     async function addMovimentoCofrinho() {
       if (!sb) return;
-      const descricao = document.getElementById('cofre-desc').value.trim();
-      const valorBruto = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
-      const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
-      const dataMov = document.getElementById('cofre-data').value || hojeISO();
-      const msgEl = document.getElementById('cofre-msg');
+      await executarComEstado('Salvando lançamento.', async () => {
+        const descricao = document.getElementById('cofre-desc').value.trim();
+        const valorBruto = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
+        const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
+        const dataMov = document.getElementById('cofre-data').value || hojeISO();
+        const msgEl = document.getElementById('cofre-msg');
 
-      if (isNaN(valorBruto) || valorBruto <= 0) {
-        alert('Preencha um valor maior que zero.');
-        return;
-      }
+        if (isNaN(valorBruto) || valorBruto <= 0) {
+          notificar('atencao', 'Preencha um valor maior que zero.');
+          return;
+        }
 
-      if (msgEl) msgEl.innerText = '';
+        if (msgEl) msgEl.innerText = '';
 
-      if (cofreAlvoId !== null) {
-        const itemExistente = movimentosCofrinho.find((m) => String(m.id) === String(cofreAlvoId));
-        if (!itemExistente) {
+        if (cofreAlvoId !== null) {
+          const itemExistente = movimentosCofrinho.find((m) => String(m.id) === String(cofreAlvoId));
+          if (!itemExistente) {
+            cancelarSelecaoCofrinho();
+            return;
+          }
+
+          const calc = window.CofrinhoCDI.calcularItem(itemExistente, 0);
+          const isResgate = tipoMovCofrinho === 'resgate';
+
+          if (isResgate && valorBruto > calc.saldoAtual + 0.01) {
+            notificar('atencao', `Valor de resgate maior que o saldo disponível (${fmt(calc.saldoAtual)}).`);
+            return;
+          }
+
+          const novoPrincipal = isResgate
+            ? Number(Math.max(0, calc.saldoAtual - valorBruto).toFixed(4))
+            : Number((calc.saldoAtual + valorBruto).toFixed(4));
+
+          if (isResgate && novoPrincipal < 0.01) {
+            const confirmado = await confirmarAcao(
+              `O saldo restante ficará zerado. Deseja encerrar "${itemExistente.descricao}"?`,
+              'Confirme a exclusão'
+            );
+            if (!confirmado) return;
+
+            const { error } = await sb.from('cofrinho_movimentos').delete().eq('id', itemExistente.id);
+            if (error) {
+              notificar('erro', 'Não foi possível salvar.');
+              return;
+            }
+          } else {
+            const { error } = await sb
+              .from('cofrinho_movimentos')
+              .update({
+                descricao: descricao || itemExistente.descricao,
+                valor_inicial: novoPrincipal,
+                data_inicio: dataMov
+              })
+              .eq('id', itemExistente.id);
+
+            if (error) {
+              notificar('erro', 'Não foi possível salvar.');
+              return;
+            }
+          }
+
+          await sincronizarCarteiraComCofrinho(
+            descricao || itemExistente.descricao,
+            valorBruto,
+            isResgate,
+            document.getElementById('mes-filtro').value
+          );
+
           cancelarSelecaoCofrinho();
+          notificar('sucesso', isResgate ? 'Resgate registrado no cofrinho.' : 'Aporte salvo no cofrinho.');
+          await carregarDados(false);
           return;
         }
 
-        const calc = window.CofrinhoCDI.calcularItem(itemExistente, 0);
+        if (!descricao) {
+          notificar('atencao', 'Preencha a descrição.');
+          return;
+        }
+
         const isResgate = tipoMovCofrinho === 'resgate';
+        const valor_inicial = isResgate ? -Math.abs(valorBruto) : Math.abs(valorBruto);
+        const pctSeguro = isResgate ? 0 : (isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi);
 
-        if (isResgate && valorBruto > calc.saldoAtual + 0.01) {
-          alert(`Valor de resgate maior que o saldo disponível (${fmt(calc.saldoAtual)}).`);
+        const { error } = await sb.from('cofrinho_movimentos').insert([{
+          descricao,
+          valor_inicial,
+          percentual_cdi: pctSeguro,
+          data_inicio: dataMov
+        }]);
+
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
           return;
-        }
-
-        const novoPrincipal = isResgate
-          ? Number(Math.max(0, calc.saldoAtual - valorBruto).toFixed(4))
-          : Number((calc.saldoAtual + valorBruto).toFixed(4));
-
-        if (isResgate && novoPrincipal < 0.01) {
-          if (!confirm(`O saldo restante ficará zerado. Deseja encerrar "${itemExistente.descricao}"?`)) {
-            return;
-          }
-          const { error } = await sb.from('cofrinho_movimentos').delete().eq('id', itemExistente.id);
-          if (error) {
-            if (msgEl) msgEl.innerText = 'Erro ao encerrar cofre: ' + error.message;
-            return;
-          }
-        } else {
-          const { error } = await sb
-            .from('cofrinho_movimentos')
-            .update({
-              descricao: descricao || itemExistente.descricao,
-              valor_inicial: novoPrincipal,
-              data_inicio: dataMov
-            })
-            .eq('id', itemExistente.id);
-
-          if (error) {
-            if (msgEl) msgEl.innerText = 'Erro ao atualizar cofre: ' + error.message;
-            return;
-          }
         }
 
         await sincronizarCarteiraComCofrinho(
-          descricao || itemExistente.descricao,
+          descricao,
           valorBruto,
           isResgate,
           document.getElementById('mes-filtro').value
         );
 
         cancelarSelecaoCofrinho();
-        await carregarDados();
-        return;
-      }
-
-      if (!descricao) {
-        alert('Preencha a descrição.');
-        return;
-      }
-
-      const isResgate = tipoMovCofrinho === 'resgate';
-      const valor_inicial = isResgate ? -Math.abs(valorBruto) : Math.abs(valorBruto);
-      const pctSeguro = isResgate ? 0 : (isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi);
-
-      const { error } = await sb.from('cofrinho_movimentos').insert([{
-        descricao,
-        valor_inicial,
-        percentual_cdi: pctSeguro,
-        data_inicio: dataMov
-      }]);
-
-      if (error) {
-        if (msgEl) msgEl.innerText = 'Erro ao salvar no cofrinho: ' + error.message;
-        return;
-      }
-
-      await sincronizarCarteiraComCofrinho(
-        descricao,
-        valorBruto,
-        isResgate,
-        document.getElementById('mes-filtro').value
-      );
-
-      cancelarSelecaoCofrinho();
-      await carregarDados();
+        notificar('sucesso', isResgate ? 'Resgate registrado.' : 'Aporte salvo no cofrinho.');
+        await carregarDados(false);
+      }, 'cofre-btn-salvar');
     }
 
     async function copiarGanhosProximoMes() {
       if (!sb) return;
-      const mesAtual = document.getElementById('mes-filtro').value;
-      const proxMes = somarMeses(mesAtual, 1);
-      if (!entradasAtuais.length) {
-        alert('Não há ganhos neste mês para copiar.');
-        return;
-      }
-      if (!confirm(`Copiar ${entradasAtuais.length} ganho(s) de ${mesAtual} para ${proxMes}?`)) return;
+      await executarComEstado('Salvando lançamento.', async () => {
+        const mesAtual = document.getElementById('mes-filtro').value;
+        const proxMes = somarMeses(mesAtual, 1);
+        if (!entradasAtuais.length) {
+          notificar('atencao', 'Não há ganhos neste mês para copiar.');
+          return;
+        }
+        const confirmado = await confirmarAcao(
+          `Copiar ${entradasAtuais.length} ganho(s) de ${mesAtual} para ${proxMes}?`,
+          'Confirmar cópia de ganhos'
+        );
+        if (!confirmado) return;
 
-      const novosComData = entradasAtuais.map(e => ({
-        mes_referencia: proxMes,
-        descricao: e.descricao,
-        valor: Number(e.valor),
-        data_recebimento: somarMesesDataISO(e.data_recebimento, 1)
-      }));
-
-      let { error } = await sb.from('entradas').insert(novosComData);
-
-      if (error && String(error.message || '').includes('data_recebimento')) {
-        const novosSemData = entradasAtuais.map(e => ({
+        const novosComData = entradasAtuais.map(e => ({
           mes_referencia: proxMes,
           descricao: e.descricao,
-          valor: Number(e.valor)
+          valor: Number(e.valor),
+          data_recebimento: somarMesesDataISO(e.data_recebimento, 1)
         }));
-        const resFallback = await sb.from('entradas').insert(novosSemData);
-        error = resFallback.error;
-      }
 
-      if (error) {
-        alert('Erro ao copiar ganhos para o próximo mês: ' + error.message);
-        return;
-      }
-      irParaMes(proxMes);
+        let { error } = await sb.from('entradas').insert(novosComData);
+
+        if (error && String(error.message || '').includes('data_recebimento')) {
+          const novosSemData = entradasAtuais.map(e => ({
+            mes_referencia: proxMes,
+            descricao: e.descricao,
+            valor: Number(e.valor)
+          }));
+          const resFallback = await sb.from('entradas').insert(novosSemData);
+          error = resFallback.error;
+        }
+
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+        notificar('sucesso', `Ganhos copiados para ${proxMes}.`);
+        irParaMes(proxMes);
+      }, 'btn-copiar-ganhos');
     }
 
     async function copiarDespesasProximoMes() {
       if (!sb) return;
-      const mesAtual = document.getElementById('mes-filtro').value;
-      const proxMes = somarMeses(mesAtual, 1);
-      if (!despesasAtuais.length) {
-        alert('Não há contas neste mês para copiar.');
-        return;
-      }
-      if (!confirm(`Copiar contas/parcelas de ${mesAtual} para ${proxMes} (avançando parcelas e vencimentos)?`)) return;
-
-      const novos = [];
-      for (const d of despesasAtuais) {
-        let proxParcela = d.parcela_info;
-        if (d.parcela_info && /^\d+\s+de\s+\d+$/i.test(d.parcela_info.trim())) {
-          proxParcela = avancarParcela(d.parcela_info);
-          if (!proxParcela) continue;
+      await executarComEstado('Salvando lançamento.', async () => {
+        const mesAtual = document.getElementById('mes-filtro').value;
+        const proxMes = somarMeses(mesAtual, 1);
+        if (!despesasAtuais.length) {
+          notificar('atencao', 'Não há contas neste mês para copiar.');
+          return;
         }
-        novos.push({
-          mes_referencia: proxMes,
-          descricao: d.descricao,
-          categoria: d.categoria || null,
-          valor: Number(d.valor),
-          parcela_info: proxParcela,
-          data_vencimento: somarMesesDataISO(d.data_vencimento, 1),
-          pago: false,
-          data_pagamento: null
-        });
-      }
+        const confirmado = await confirmarAcao(
+          `Copiar contas/parcelas de ${mesAtual} para ${proxMes} (avançando parcelas e vencimentos)?`,
+          'Confirmar cópia de contas'
+        );
+        if (!confirmado) return;
 
-      if (!novos.length) {
-        alert('Nenhuma conta/parcela restante para avançar no próximo mês.');
-        return;
-      }
+        const novos = [];
+        for (const d of despesasAtuais) {
+          let proxParcela = d.parcela_info;
+          if (d.parcela_info && /^\d+\s+de\s+\d+$/i.test(d.parcela_info.trim())) {
+            proxParcela = avancarParcela(d.parcela_info);
+            if (!proxParcela) continue;
+          }
+          novos.push({
+            mes_referencia: proxMes,
+            descricao: d.descricao,
+            categoria: d.categoria || null,
+            valor: Number(d.valor),
+            parcela_info: proxParcela,
+            data_vencimento: somarMesesDataISO(d.data_vencimento, 1),
+            pago: false,
+            data_pagamento: null
+          });
+        }
 
-      const { error } = await sb.from('despesas').insert(novos);
-      if (error) {
-        alert('Erro ao copiar contas para o próximo mês: ' + error.message);
-        return;
-      }
-      irParaMes(proxMes);
+        if (!novos.length) {
+          notificar('atencao', 'Nenhuma conta/parcela restante para avançar no próximo mês.');
+          return;
+        }
+
+        const { error } = await sb.from('despesas').insert(novos);
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+        notificar('sucesso', `Contas copiadas para ${proxMes}.`);
+        irParaMes(proxMes);
+      }, 'btn-copiar-despesas');
     }
 
     async function addEntrada() {
       if (!sb) return;
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('ent-desc').value.trim();
-      const valor = parseFloat(String(document.getElementById('ent-val').value).replace(',', '.'));
-      const data_recebimento = document.getElementById('ent-data').value || null;
-      const msgEl = document.getElementById('ent-msg');
+      await executarComEstado('Salvando lançamento.', async () => {
+        const mes_referencia = document.getElementById('mes-filtro').value;
+        const descricao = document.getElementById('ent-desc').value.trim();
+        const valor = parseFloat(String(document.getElementById('ent-val').value).replace(',', '.'));
+        const data_recebimento = document.getElementById('ent-data').value || null;
+        const msgEl = document.getElementById('ent-msg');
 
-      if (!descricao || isNaN(valor)) {
-        alert('Preencha a descrição e um valor válido.');
-        return;
-      }
+        if (!descricao || isNaN(valor)) {
+          notificar('atencao', 'Preencha a descrição e um valor válido.');
+          return;
+        }
 
-      if (msgEl) msgEl.innerText = '';
+        if (msgEl) msgEl.innerText = '';
 
-      let { error } = await sb.from('entradas').insert([{
-        mes_referencia,
-        descricao,
-        valor,
-        data_recebimento
-      }]);
-
-      if (error && String(error.message || '').includes('data_recebimento')) {
-        const resFallback = await sb.from('entradas').insert([{
+        let { error } = await sb.from('entradas').insert([{
           mes_referencia,
           descricao,
-          valor
+          valor,
+          data_recebimento
         }]);
-        error = resFallback.error;
-        if (!error && msgEl) {
-          msgEl.innerText = 'Ganho salvo! Para gravar a data também, crie a coluna data_recebimento no Supabase.';
+
+        if (error && String(error.message || '').includes('data_recebimento')) {
+          const resFallback = await sb.from('entradas').insert([{
+            mes_referencia,
+            descricao,
+            valor
+          }]);
+          error = resFallback.error;
+          if (!error && msgEl) {
+            msgEl.innerText = 'Ganho salvo! Para gravar a data também, crie a coluna data_recebimento no Supabase.';
+          }
         }
-      }
 
-      if (error) {
-        alert('Erro ao salvar ganho: ' + error.message);
-        return;
-      }
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
 
-      document.getElementById('ent-desc').value = '';
-      document.getElementById('ent-val').value = '';
-      document.getElementById('ent-data').value = dataPadraoParaMes(mes_referencia);
-      await carregarDados();
+        document.getElementById('ent-desc').value = '';
+        document.getElementById('ent-val').value = '';
+        document.getElementById('ent-data').value = dataPadraoParaMes(mes_referencia);
+        notificar('sucesso', 'Ganho cadastrado.');
+        await carregarDados(false);
+      }, 'btn-salvar-ganho');
     }
 
     async function addDespesa() {
       if (!sb) return;
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('desp-desc').value.trim();
-      const valor = parseFloat(String(document.getElementById('desp-val').value).replace(',', '.'));
-      const parcela_info = document.getElementById('desp-parc').value.trim();
-      const data_vencimento = document.getElementById('desp-venc').value || null;
-      if (!descricao || isNaN(valor)) return;
-      const { error } = await sb.from('despesas').insert([{ mes_referencia, descricao, valor, parcela_info, data_vencimento }]);
-      if (error) {
-        alert('Erro ao salvar conta: ' + error.message);
-        return;
-      }
-      document.getElementById('desp-desc').value = '';
-      document.getElementById('desp-val').value = '';
-      document.getElementById('desp-parc').value = '';
-      await carregarDados();
+      await executarComEstado('Salvando lançamento.', async () => {
+        const mes_referencia = document.getElementById('mes-filtro').value;
+        const descricao = document.getElementById('desp-desc').value.trim();
+        const categoria = (document.getElementById('desp-cat')?.value || '').trim() || null;
+        const valor = parseFloat(String(document.getElementById('desp-val').value).replace(',', '.'));
+        const parcela_info = document.getElementById('desp-parc').value.trim();
+        const data_vencimento = document.getElementById('desp-venc').value || null;
+
+        if (!descricao || isNaN(valor)) {
+          notificar('atencao', 'Preencha a descrição e um valor válido.');
+          return;
+        }
+
+        let { error } = await sb.from('despesas').insert([{
+          mes_referencia,
+          descricao,
+          categoria,
+          valor,
+          parcela_info,
+          data_vencimento
+        }]);
+
+        if (error && String(error.message || '').includes('categoria')) {
+          const resFallback = await sb.from('despesas').insert([{
+            mes_referencia,
+            descricao,
+            valor,
+            parcela_info,
+            data_vencimento
+          }]);
+          error = resFallback.error;
+        }
+
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+
+        document.getElementById('desp-desc').value = '';
+        if (document.getElementById('desp-cat')) document.getElementById('desp-cat').value = '';
+        document.getElementById('desp-val').value = '';
+        document.getElementById('desp-parc').value = '';
+        notificar('sucesso', 'Despesa cadastrada.');
+        await carregarDados(false);
+      }, 'btn-salvar-despesa');
     }
 
     async function addAjusteCarteira() {
       if (!sb) return;
-      const mes_referencia = document.getElementById('mes-filtro').value;
-      const descricao = document.getElementById('cart-desc').value.trim();
-      const valor = parseFloat(String(document.getElementById('cart-val').value).replace(',', '.'));
-      if (!descricao || isNaN(valor)) return;
-      const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
-      if (error) {
-        document.getElementById('cart-msg').innerText = 'Crie primeiro a tabela carteira_ajustes no SQL Editor do Supabase.';
-        return;
-      }
-      document.getElementById('cart-desc').value = '';
-      document.getElementById('cart-val').value = '';
-      await carregarDados();
+      await executarComEstado('Atualizando carteira.', async () => {
+        const mes_referencia = document.getElementById('mes-filtro').value;
+        const descricao = document.getElementById('cart-desc').value.trim();
+        const valor = parseFloat(String(document.getElementById('cart-val').value).replace(',', '.'));
+        if (!descricao || isNaN(valor)) {
+          notificar('atencao', 'Preencha a descrição e o valor do ajuste.');
+          return;
+        }
+        const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
+        if (error) {
+          document.getElementById('cart-msg').innerText = 'Crie primeiro a tabela carteira_ajustes no SQL Editor do Supabase.';
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+        document.getElementById('cart-desc').value = '';
+        document.getElementById('cart-val').value = '';
+        notificar('sucesso', 'Carteira atualizada.');
+        await carregarDados(false);
+      }, 'btn-ajuste-carteira');
     }
 
     async function togglePago(id, novoStatus) {
       if (!sb) return;
-      await sb.from('despesas').update({
-        pago: novoStatus,
-        data_pagamento: novoStatus ? hojeISO() : null
-      }).eq('id', id);
-      await carregarDados();
+      await executarComEstado('Salvando lançamento.', async () => {
+        const { error } = await sb.from('despesas').update({
+          pago: novoStatus,
+          data_pagamento: novoStatus ? hojeISO() : null
+        }).eq('id', id);
+        if (error) {
+          notificar('erro', 'Não foi possível salvar.');
+          return;
+        }
+        notificar('sucesso', novoStatus ? 'Conta marcada como paga.' : 'Conta marcada como pendente.');
+        await carregarDados(false);
+      });
     }
 
     async function deletar(tabela, id) {
       if (!sb) return;
-      if (!confirm('Excluir este lançamento?')) return;
-      await sb.from(tabela).delete().eq('id', id);
-      await carregarDados();
+      const confirmado = await confirmarAcao(
+        'Confirme a exclusão deste lançamento. Esta ação não poderá ser desfeita.',
+        'Confirme a exclusão'
+      );
+      if (!confirmado) return;
+
+      await executarComEstado('Salvando lançamento.', async () => {
+        const { error } = await sb.from(tabela).delete().eq('id', id);
+        if (error) {
+          notificar('erro', 'Não foi possível excluir o lançamento.');
+          return;
+        }
+        notificar('sucesso', 'Lançamento excluído.');
+        await carregarDados(false);
+      });
     }
 
     function atualizarGrafico(pago, pendente, livre) {
