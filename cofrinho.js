@@ -19,10 +19,10 @@ window.CofrinhoCDI = (() => {
 
   function escaparHTML(valor) {
     return String(valor ?? '')
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function getTaxaAnual() {
@@ -32,8 +32,8 @@ window.CofrinhoCDI = (() => {
       el.value = salvo;
       el.dataset.inicializado = '1';
     }
-    const val = parseFloat(el ? el.value : salvo || '10.65');
-    return isNaN(val) ? 10.65 : Math.max(0, val);
+    const val = parseFloat(el ? el.value : salvo || '100');
+    return isNaN(val) ? 100 : Math.max(0, val);
   }
 
   function salvarTaxaAnual() {
