@@ -405,9 +405,14 @@
               <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
             </div>
           </div>
-          <button id="cofre-btn-salvar" type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
-            Guardar no Cofrinho
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="cofre-btn-salvar" type="button" onclick="addMovimentoCofrinho()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+              Guardar no Cofrinho
+            </button>
+            <button id="cofre-btn-cancelar" type="button" onclick="cancelarSelecaoCofrinho()" class="hidden border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+              Cancelar seleção
+            </button>
+          </div>
           <p id="cofre-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
         </div>
 
@@ -614,6 +619,14 @@
       elPatrimonio.innerText = fmt(Number(saldoCarteiraAtual || 0) + totalCofre);
     }
 
+    function cancelarSelecaoCofrinho() {
+      cofreAlvoId = null;
+      document.getElementById('cofre-desc').value = '';
+      document.getElementById('cofre-val').value = '';
+      document.getElementById('cofre-pct').value = '100';
+      setTipoMovCofrinho('aporte', '', false);
+    }
+
     function setTipoMovCofrinho(tipo, descricaoSugerida = '', manterAlvo = false) {
       tipoMovCofrinho = tipo === 'resgate' ? 'resgate' : 'aporte';
       if (!manterAlvo) {
@@ -625,6 +638,7 @@
       const btnResgate = document.getElementById('cofre-tipo-resgate');
       const titulo = document.getElementById('cofre-form-titulo');
       const btnSalvar = document.getElementById('cofre-btn-salvar');
+      const btnCancelar = document.getElementById('cofre-btn-cancelar');
       const wrapPct = document.getElementById('cofre-wrap-pct');
       const wrapData = document.getElementById('cofre-wrap-data');
       const inputDesc = document.getElementById('cofre-desc');
@@ -655,8 +669,11 @@
           ? (isResgate ? 'Confirmar Resgate' : 'Confirmar Aporte')
           : (isResgate ? 'Registrar Resgate' : 'Guardar no Cofrinho');
         btnSalvar.className = isResgate
-          ? 'w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors'
-          : 'w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
+          ? 'flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors'
+          : 'flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
+      }
+      if (btnCancelar) {
+        btnCancelar.classList.toggle('hidden', !cofreAlvoId);
       }
       if (wrapPct && wrapData) {
         const esconderPct = isResgate || Boolean(cofreAlvoId);
@@ -1297,7 +1314,7 @@
       if (cofreAlvoId !== null) {
         const itemExistente = movimentosCofrinho.find((m) => String(m.id) === String(cofreAlvoId));
         if (!itemExistente) {
-          cofreAlvoId = null;
+          cancelarSelecaoCofrinho();
           return;
         }
 
@@ -1338,11 +1355,7 @@
           }
         }
 
-        cofreAlvoId = null;
-        document.getElementById('cofre-desc').value = '';
-        document.getElementById('cofre-val').value = '';
-        document.getElementById('cofre-pct').value = '100';
-        setTipoMovCofrinho('aporte', '', false);
+        cancelarSelecaoCofrinho();
         await carregarDados();
         return;
       }
@@ -1368,10 +1381,7 @@
         return;
       }
 
-      document.getElementById('cofre-desc').value = '';
-      document.getElementById('cofre-val').value = '';
-      document.getElementById('cofre-pct').value = '100';
-      setTipoMovCofrinho('aporte', '', false);
+      cancelarSelecaoCofrinho();
       await carregarDados();
     }
 
