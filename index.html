@@ -864,13 +864,80 @@
       window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
     }
 
-    function renderizarCofrinho() {
+   function renderizarCofrinho() {
       window.CofrinhoCDI.renderizarLista(
         movimentosCofrinho,
         0,
         (id) => deletar('cofrinho_movimentos', id),
         (id, tipo) => movimentarCofrinho(id, tipo)
       );
+    }
+
+    async function movimentarCofrinho(id, tipo) {
+      const item = movimentosCofrinho.find((m) => String(m.id) === String(id));
+      if (!item) return;
+
+      const calc = window.CofrinhoCDI.calcularItem(item, 0);
+      const saldoAtual = Number(calc.saldoAtual.toFixed(2));
+      const isAporte = tipo === 'aporte';
+
+      const promptMsg = isAporte
+        ? `Aporte em "${item.descricao}"\nSaldo atual: ${fmt(saldoAtual)}\n\nInforme o valor do aporte (R$):`
+        : `Resgate de "${item.descricao}"\nSaldo disponível: ${fmt(saldoAtual)}\n\nInforme o valor (R$) ou digite TUDO para resgatar o total:`;
+
+      const resposta = prompt(promptMsg);
+      if (resposta === null) return;
+
+      const limpo = resposta.trim().toUpperCase();
+      let valorMov = 0;
+
+      if (!isAporte && limpo === 'TUDO') {
+        valorMov = saldoAtual;
+      } else {
+        valorMov = parseFloat(limpo.replace(/\./g, '').replace(',', '.'));
+      }
+
+      if (!Number.isFinite(valorMov) || valorMov <= 0) {
+        alert('Digite um valor numérico maior que zero.');
+        return;
+      }
+
+      if (!isAporte && valorMov > saldoAtual + 0.01) {
+        alert(`Saldo insuficiente. Disponível: ${fmt(saldoAtual)}`);
+        return;
+      }
+
+      const novoSaldo = isAporte
+        ? Number((calc.saldoAtual + valorMov).toFixed(4))
+        : Number((calc.saldoAtual - valorMov).toFixed(4));
+
+      if (!isAporte && novoSaldo < 0.01) {
+        if (!confirm(`O saldo restante será R$ 0,00. Deseja encerrar o item "${item.descricao}"?`)) {
+          return;
+        }
+        const { error } = await sb.from('cofrinho_movimentos').delete().eq('id', item.id);
+        if (error) {
+          alert('Erro ao encerrar item do cofrinho: ' + error.message);
+          return;
+        }
+        await carregarDados();
+        return;
+      }
+
+      const { error } = await sb
+        .from('cofrinho_movimentos')
+        .update({
+          valor_inicial: novoSaldo,
+          data_inicio: hojeISO()
+        })
+        .eq('id', item.id);
+
+      if (error) {
+        alert('Erro ao atualizar cofrinho: ' + error.message);
+        return;
+      }
+
+      await carregarDados();
     }
 
     setInterval(() => {
