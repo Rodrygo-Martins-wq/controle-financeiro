@@ -212,7 +212,7 @@
               <p id="resumo-previsto" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">R$ 0,00</p>
             </div>
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Ao Vivo)</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Estimado)</p>
               <button type="button" onclick="navegarTela('cofrinho')" id="resumo-cofrinho" class="text-lg font-bold text-teal-600 dark:text-teal-400 mt-0.5 hover:underline">R$ 0,0000</button>
             </div>
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
@@ -282,7 +282,6 @@
             <span id="total-ganhos-tela" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
           </div>
 
-          <!-- FILTRO DE BUSCA, ORDENAÇÃO E LIMPAR FILTROS EM GANHOS -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
             <input
               id="filtro-gan-busca"
@@ -362,7 +361,6 @@
             <span id="desp-total-mes" class="font-bold text-blue-600 dark:text-blue-400">R$ 0,00</span>
           </div>
 
-          <!-- BARRA DE PESQUISA, FILTROS, ORDENAÇÃO E LIMPAR FILTROS -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
             <input
               id="filtro-desp-busca"
@@ -497,7 +495,6 @@
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 space-y-4">
           <h3 class="font-bold dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
 
-          <!-- FILTRO DE BUSCA, ORDENAÇÃO E LIMPAR FILTROS NA CARTEIRA -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
             <input
               id="filtro-cart-busca"
@@ -533,17 +530,19 @@
     <section id="tela-cofrinho" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Rendimento em % do CDI</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Acompanhe o saldo crescendo de acordo com a taxa do CDI e a % contratada</p>
+          <h2 class="text-xl font-bold text-teal-600 dark:text-teal-400">🐷 Cofrinho — Simulação em % do CDI</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Simulação estimada por dias úteis (252/ano), sem considerar feriados, IR, IOF ou taxas bancárias.
+          </p>
         </div>
         <div class="flex items-center gap-3">
           <label class="flex items-center gap-2 text-xs font-semibold bg-white dark:bg-slate-900 border dark:border-slate-700 px-3 py-2 rounded-lg">
-            <span>CDI Anual (%):</span>
+            <span>CDI Anual (% a.a.):</span>
             <input
               id="taxa-cdi-anual"
               type="number"
               step="0.01"
-              value="100"
+              value="10.65"
               onchange="salvarTaxaCdi()"
               class="w-20 bg-slate-100 dark:bg-slate-800 text-teal-700 dark:text-teal-300 font-bold px-2 py-0.5 rounded border dark:border-slate-600 text-right"
             />
@@ -552,9 +551,13 @@
         </div>
       </div>
 
+      <div class="px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-200">
+        <strong>Estimativa indicativa:</strong> a taxa anual em <code>% a.a.</code> é multiplicada pelo <code>% do CDI</code> de cada aporte. Não representa rendimento líquido ou extrato bancário oficial.
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-teal-500">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Atual no Cofrinho (Ao Vivo)</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Estimado no Cofrinho</p>
           <p id="cofre-saldo-vivo" class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1 tabular-nums">R$ 0,0000</p>
           <p id="cofre-ritmo-dia" class="text-[11px] text-slate-400 mt-1">Ritmo estimado: +R$ 0,00/dia útil</p>
         </div>
@@ -566,7 +569,7 @@
         </div>
 
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
-          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Rendimento Acumulado</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Rendimento Bruto Estimado</p>
           <p id="cofre-rendimento" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">+R$ 0,0000</p>
           <p id="cofre-media-pct" class="text-[11px] text-slate-400 mt-1">Média: 100% do CDI</p>
         </div>
@@ -710,6 +713,7 @@
     let ajustesAtuais = [];
     let movimentosCofrinho = [];
     let saldoCarteiraAtual = 0;
+    let usuarioAtualId = null;
     let editandoItem = null;
     let tipoMovCofrinho = 'aporte';
     let cofreAlvoId = null;
@@ -722,7 +726,30 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function obterUsuarioId() {
+      if (usuarioAtualId) return usuarioAtualId;
+      if (!sb) return null;
+      const { data } = await sb.auth.getSession();
+      usuarioAtualId = data?.session?.user?.id || null;
+      return usuarioAtualId;
+    }
+
+    async function inserirComUsuario(tabela, rows) {
+      const uid = await obterUsuarioId();
+      const lista = Array.isArray(rows) ? rows : [rows];
+      const payloadComUid = uid
+        ? lista.map((r) => ({ user_id: uid, ...r }))
+        : lista;
+
+      const res = await sb.from(tabela).insert(payloadComUid);
+      if (res.error && uid && String(res.error.message || '').includes('user_id')) {
+        return sb.from(tabela).insert(lista);
+      }
+      return res;
     }
 
     function notificar(tipo, mensagem) {
@@ -948,13 +975,13 @@
 
     function salvarTaxaCdi() {
       window.CofrinhoCDI.salvarTaxaAnual();
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, 0);
+      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho);
       atualizarPatrimonioVisaoGeral();
       notificar('sucesso', 'Taxa do CDI atualizada.');
     }
 
     function atualizarValoresCofrinhoVivo() {
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, 0);
+      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho);
       atualizarPatrimonioVisaoGeral();
     }
 
@@ -962,7 +989,7 @@
       const elPatrimonio = document.getElementById('resumo-patrimonio');
       if (!elPatrimonio) return;
       const totalCofre = (movimentosCofrinho || []).reduce((acc, item) => {
-        const calc = window.CofrinhoCDI.calcularItem(item, 0);
+        const calc = window.CofrinhoCDI.calcularItem(item);
         return acc + Number(calc.saldoAtual || 0);
       }, 0);
       elPatrimonio.innerText = fmt(Number(saldoCarteiraAtual || 0) + totalCofre);
@@ -1036,7 +1063,7 @@
 
         if (msgEl) msgEl.innerText = '';
 
-        const { error } = await sb.from('despesas').insert([{
+        const { error } = await inserirComUsuario('despesas', {
           mes_referencia: mesReferencia,
           descricao,
           categoria: 'Carteira',
@@ -1045,7 +1072,7 @@
           data_vencimento: dataGasto,
           pago,
           data_pagamento: pago ? dataGasto : null
-        }]);
+        });
 
         if (error) {
           if (msgEl) msgEl.innerText = 'Erro ao lançar gasto em Contas e Cartões: ' + error.message;
@@ -1083,11 +1110,11 @@
         ? `Resgate Cofrinho: ${descricao}`
         : `Cofrinho: ${descricao}`;
 
-      const { error } = await sb.from('carteira_ajustes').insert([{
+      const { error } = await inserirComUsuario('carteira_ajustes', {
         mes_referencia: mes,
         descricao: descAjuste,
         valor: valorAjuste
-      }]);
+      });
 
       if (error) {
         notificar('erro', 'Não foi possível salvar o ajuste na carteira.');
@@ -1127,11 +1154,11 @@
 
         if (msgEl) msgEl.innerText = '';
 
-        const { error: errCarteira } = await sb.from('carteira_ajustes').insert([{
+        const { error: errCarteira } = await inserirComUsuario('carteira_ajustes', {
           mes_referencia: mes,
           descricao: `Transferência p/ Cofrinho: ${descricao}`,
           valor: -Math.abs(valorBruto)
-        }]);
+        });
 
         if (errCarteira) {
           notificar('erro', 'Não foi possível salvar.');
@@ -1139,7 +1166,7 @@
         }
 
         if (itemAlvo) {
-          const calc = window.CofrinhoCDI.calcularItem(itemAlvo, 0);
+          const calc = window.CofrinhoCDI.calcularItem(itemAlvo);
           const novoPrincipal = Number((calc.saldoAtual + valorBruto).toFixed(4));
           const { error: errCofre } = await sb
             .from('cofrinho_movimentos')
@@ -1157,12 +1184,12 @@
           }
         } else {
           const pctSeguro = isNaN(pctNum) || pctNum <= 0 ? 100 : pctNum;
-          const { error: errCofre } = await sb.from('cofrinho_movimentos').insert([{
+          const { error: errCofre } = await inserirComUsuario('cofrinho_movimentos', {
             descricao,
             valor_inicial: Math.abs(valorBruto),
             percentual_cdi: pctSeguro,
             data_inicio: hojeISO()
-          }]);
+          });
 
           if (errCofre) {
             notificar('erro', 'Não foi possível salvar.');
@@ -1290,7 +1317,6 @@
     function renderizarCofrinho() {
       window.CofrinhoCDI.renderizarLista(
         movimentosCofrinho,
-        0,
         (id) => deletar('cofrinho_movimentos', id),
         (id, tipo) => prepararMovimentoCofrinho(id, tipo)
       );
@@ -1516,6 +1542,7 @@
 
     if (sb) {
       sb.auth.onAuthStateChange((event, session) => {
+        usuarioAtualId = session?.user?.id || null;
         if (event === 'PASSWORD_RECOVERY') {
           mostrarTelaResetSenha();
           return;
@@ -1526,6 +1553,7 @@
       });
 
       sb.auth.getSession().then(({ data: { session } }) => {
+        usuarioAtualId = session?.user?.id || null;
         const hash = window.location.hash || '';
         if (hash.includes('type=recovery')) {
           mostrarTelaResetSenha();
@@ -1542,11 +1570,12 @@
       await executarComEstado('Carregando informações.', async () => {
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) {
           document.getElementById('login-error').innerText = 'E-mail ou senha inválidos.';
           notificar('erro', 'E-mail ou senha inválidos.');
         } else {
+          usuarioAtualId = data?.session?.user?.id || null;
           notificar('sucesso', 'Sessão iniciada.');
           mostrarApp();
         }
@@ -1580,6 +1609,7 @@
         }
 
         if (data.session) {
+          usuarioAtualId = data.session.user?.id || null;
           notificar('sucesso', 'Conta criada com sucesso.');
           mostrarApp();
         } else {
@@ -1657,6 +1687,7 @@
     }
 
     async function logout() {
+      usuarioAtualId = null;
       if (sb) await sb.auth.signOut();
       location.reload();
     }
@@ -2091,29 +2122,46 @@
       const executar = async () => {
         const mes = document.getElementById('mes-filtro').value;
         atualizarIndicadorPeriodo(mes);
+        const uid = await obterUsuarioId();
 
-        let resEntradas = await sb
+        let qEntradas = sb
           .from('entradas')
           .select('*')
-          .eq('mes_referencia', mes)
+          .eq('mes_referencia', mes);
+        if (uid) qEntradas = qEntradas.eq('user_id', uid);
+
+        let resEntradas = await qEntradas
           .order('data_recebimento', { ascending: true, nullsFirst: false })
           .order('id', { ascending: true });
 
         if (resEntradas.error) {
-          resEntradas = await sb
+          let qFallback = sb
             .from('entradas')
             .select('*')
-            .eq('mes_referencia', mes)
-            .order('id', { ascending: true });
+            .eq('mes_referencia', mes);
+          if (uid && !String(resEntradas.error.message || '').includes('user_id')) {
+            qFallback = qFallback.eq('user_id', uid);
+          }
+          resEntradas = await qFallback.order('id', { ascending: true });
         }
 
-        const { data: despesas } = await sb.from('despesas').select('*').eq('mes_referencia', mes).order('data_vencimento');
+        let qDespesas = sb
+          .from('despesas')
+          .select('*')
+          .eq('mes_referencia', mes);
+        if (uid) qDespesas = qDespesas.eq('user_id', uid);
+        const { data: despesas } = await qDespesas.order('data_vencimento');
 
         entradasAtuais = resEntradas.data || [];
         despesasAtuais = despesas || [];
 
         ajustesAtuais = [];
-        const resCart = await sb.from('carteira_ajustes').select('*').eq('mes_referencia', mes).order('id');
+        let qCart = sb
+          .from('carteira_ajustes')
+          .select('*')
+          .eq('mes_referencia', mes);
+        if (uid) qCart = qCart.eq('user_id', uid);
+        const resCart = await qCart.order('id');
         if (!resCart.error && Array.isArray(resCart.data)) {
           ajustesAtuais = resCart.data;
           document.getElementById('cart-msg').innerText = '';
@@ -2121,7 +2169,9 @@
           document.getElementById('cart-msg').innerText = 'Dica: crie a tabela carteira_ajustes no SQL Editor para salvar ajustes manuais.';
         }
 
-        const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
+        let qCofre = sb.from('cofrinho_movimentos').select('*');
+        if (uid) qCofre = qCofre.eq('user_id', uid);
+        const resCofre = await qCofre.order('id');
         if (!resCofre.error && Array.isArray(resCofre.data)) {
           movimentosCofrinho = resCofre.data;
           if (document.getElementById('cofre-msg')) document.getElementById('cofre-msg').innerText = '';
@@ -2211,7 +2261,7 @@
             return;
           }
 
-          const calc = window.CofrinhoCDI.calcularItem(itemExistente, 0);
+          const calc = window.CofrinhoCDI.calcularItem(itemExistente);
           const isResgate = tipoMovCofrinho === 'resgate';
 
           if (isResgate && valorBruto > calc.saldoAtual + 0.01) {
@@ -2273,12 +2323,12 @@
         const valor_inicial = isResgate ? -Math.abs(valorBruto) : Math.abs(valorBruto);
         const pctSeguro = isResgate ? 0 : (isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi);
 
-        const { error } = await sb.from('cofrinho_movimentos').insert([{
+        const { error } = await inserirComUsuario('cofrinho_movimentos', {
           descricao,
           valor_inicial,
           percentual_cdi: pctSeguro,
           data_inicio: dataMov
-        }]);
+        });
 
         if (error) {
           notificar('erro', 'Não foi possível salvar.');
@@ -2320,7 +2370,7 @@
           data_recebimento: somarMesesDataISO(e.data_recebimento, 1)
         }));
 
-        let { error } = await sb.from('entradas').insert(novosComData);
+        let { error } = await inserirComUsuario('entradas', novosComData);
 
         if (error && String(error.message || '').includes('data_recebimento')) {
           const novosSemData = entradasAtuais.map(e => ({
@@ -2328,7 +2378,7 @@
             descricao: e.descricao,
             valor: Number(e.valor)
           }));
-          const resFallback = await sb.from('entradas').insert(novosSemData);
+          const resFallback = await inserirComUsuario('entradas', novosSemData);
           error = resFallback.error;
         }
 
@@ -2380,7 +2430,7 @@
           return;
         }
 
-        const { error } = await sb.from('despesas').insert(novos);
+        const { error } = await inserirComUsuario('despesas', novos);
         if (error) {
           notificar('erro', 'Não foi possível salvar.');
           return;
@@ -2406,19 +2456,19 @@
 
         if (msgEl) msgEl.innerText = '';
 
-        let { error } = await sb.from('entradas').insert([{
+        let { error } = await inserirComUsuario('entradas', {
           mes_referencia,
           descricao,
           valor,
           data_recebimento
-        }]);
+        });
 
         if (error && String(error.message || '').includes('data_recebimento')) {
-          const resFallback = await sb.from('entradas').insert([{
+          const resFallback = await inserirComUsuario('entradas', {
             mes_referencia,
             descricao,
             valor
-          }]);
+          });
           error = resFallback.error;
           if (!error && msgEl) {
             msgEl.innerText = 'Ganho salvo! Para gravar a data também, crie a coluna data_recebimento no Supabase.';
@@ -2453,23 +2503,23 @@
           return;
         }
 
-        let { error } = await sb.from('despesas').insert([{
+        let { error } = await inserirComUsuario('despesas', {
           mes_referencia,
           descricao,
           categoria,
           valor,
           parcela_info,
           data_vencimento
-        }]);
+        });
 
         if (error && String(error.message || '').includes('categoria')) {
-          const resFallback = await sb.from('despesas').insert([{
+          const resFallback = await inserirComUsuario('despesas', {
             mes_referencia,
             descricao,
             valor,
             parcela_info,
             data_vencimento
-          }]);
+          });
           error = resFallback.error;
         }
 
@@ -2497,7 +2547,7 @@
           notificar('atencao', 'Preencha a descrição e o valor do ajuste.');
           return;
         }
-        const { error } = await sb.from('carteira_ajustes').insert([{ mes_referencia, descricao, valor }]);
+        const { error } = await inserirComUsuario('carteira_ajustes', { mes_referencia, descricao, valor });
         if (error) {
           document.getElementById('cart-msg').innerText = 'Crie primeiro a tabela carteira_ajustes no SQL Editor do Supabase.';
           notificar('erro', 'Não foi possível salvar.');
