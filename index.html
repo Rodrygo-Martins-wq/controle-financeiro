@@ -13,6 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="cofrinho.js"></script>
+  <script src="bkp.js"></script>
 </head>
 <body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
 
@@ -380,20 +381,33 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm">
-          <h3 class="font-semibold text-teal-600 dark:text-teal-400 mb-3">+ Novo Depósito no Cofrinho</h3>
-          <input id="cofre-desc" placeholder="Ex: Reserva de Emergência, Viagem" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
-          <input id="cofre-val" type="number" step="0.01" placeholder="Valor inicial (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 id="cofre-form-titulo" class="font-semibold text-teal-600 dark:text-teal-400">+ Novo Depósito / Aporte</h3>
+            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold">
+              <button id="cofre-tipo-aporte" type="button" onclick="setTipoMovCofrinho('aporte')" class="px-2.5 py-1 rounded-md bg-teal-600 text-white transition-colors">
+                Aporte / Novo
+              </button>
+              <button id="cofre-tipo-resgate" type="button" onclick="setTipoMovCofrinho('resgate')" class="px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 transition-colors">
+                Resgate
+              </button>
+            </div>
+          </div>
+
+          <input id="cofre-desc" placeholder="Ex: Reserva de Emergência, Viagem, Resgate" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
+          <input id="cofre-val" type="number" step="0.01" placeholder="Valor (R$)" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg mb-2 text-sm" />
           <div class="grid grid-cols-2 gap-2 mb-3">
-            <div>
+            <div id="cofre-wrap-pct">
               <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">% do CDI</label>
               <input id="cofre-pct" type="number" step="1" value="100" placeholder="Ex: 100, 110" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
             </div>
-            <div>
-              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Data de início</label>
+            <div id="cofre-wrap-data" class="col-span-1">
+              <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Data da movimentação</label>
               <input id="cofre-data" type="date" class="w-full border dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 p-2.5 rounded-lg text-sm" />
             </div>
           </div>
-          <button type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium">Guardar no Cofrinho</button>
+          <button id="cofre-btn-salvar" type="button" onclick="addMovimentoCofrinho()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+            Guardar no Cofrinho
+          </button>
           <p id="cofre-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-2"></p>
         </div>
 
@@ -488,6 +502,7 @@
     let movimentosCofrinho = [];
     let saldoCarteiraAtual = 0;
     let editandoItem = null;
+    let tipoMovCofrinho = 'aporte';
 
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -547,397 +562,123 @@
       return `${prox} de ${match[2]}`;
     }
 
-    function escaparHTML(valor) {
-      return String(valor ?? '')
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"');
-    }
-
-    function baixarArquivo(conteudo, nomeArquivo, tipoMime) {
-      const blob = new Blob([conteudo], { type: tipoMime });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = nomeArquivo;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
     function exportarExcel() {
-      const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
-      const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
-      const faltaPagar = totalDespesas - totalPago;
-      const totalAjustes = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
-      const valorCarteira = totalGanhos - totalPago + totalAjustes;
-
-      const linhasGanhos = entradasAtuais.map(e => `
-        <tr>
-          <td>${escaparHTML(e.descricao)}</td>
-          <td>${escaparHTML(formatarDataBR(e.data_recebimento) || '-')}</td>
-          <td>${Number(e.valor).toFixed(2).replace('.', ',')}</td>
-        </tr>
-      `).join('');
-
-      const linhasDespesas = despesasAtuais.map(d => `
-        <tr>
-          <td>${d.pago ? 'Pago' : 'Em aberto'}</td>
-          <td>${escaparHTML(d.descricao)}</td>
-          <td>${escaparHTML(d.parcela_info || '-')}</td>
-          <td>${escaparHTML(formatarDataBR(d.data_vencimento) || '-')}</td>
-          <td>${Number(d.valor).toFixed(2).replace('.', ',')}</td>
-        </tr>
-      `).join('');
-
-      const linhasCarteira = ajustesAtuais.map(a => `
-        <tr>
-          <td>${escaparHTML(a.descricao)}</td>
-          <td>${Number(a.valor).toFixed(2).replace('.', ',')}</td>
-        </tr>
-      `).join('');
-
-      const linhasCofrinho = movimentosCofrinho.map(c => {
-        const calc = window.CofrinhoCDI.calcularItem(c);
-        return `
-          <tr>
-            <td>${escaparHTML(c.descricao)}</td>
-            <td>${escaparHTML(formatarDataBR(c.data_inicio) || '-')}</td>
-            <td>${calc.pctCdi}</td>
-            <td>${calc.principal.toFixed(2).replace('.', ',')}</td>
-            <td>${calc.saldoAtual.toFixed(4).replace('.', ',')}</td>
-          </tr>
-        `;
-      }).join('');
-
-      const htmlPlanilha = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office"
-              xmlns:x="urn:schemas-microsoft-com:office:excel"
-              xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="UTF-8"></head>
-        <body>
-          <h3>Resumo - ${escaparHTML(mes)}</h3>
-          <table border="1">
-            <tr><th>Indicador</th><th>Valor (R$)</th></tr>
-            <tr><td>Total Ganhos</td><td>${totalGanhos.toFixed(2).replace('.', ',')}</td></tr>
-            <tr><td>Total Despesas</td><td>${totalDespesas.toFixed(2).replace('.', ',')}</td></tr>
-            <tr><td>Já Pago</td><td>${totalPago.toFixed(2).replace('.', ',')}</td></tr>
-            <tr><td>Falta Pagar</td><td>${faltaPagar.toFixed(2).replace('.', ',')}</td></tr>
-            <tr><td>Saldo Real na Carteira</td><td>${valorCarteira.toFixed(2).replace('.', ',')}</td></tr>
-          </table>
-          <br/>
-          <h3>Ganhos (${escaparHTML(mes)})</h3>
-          <table border="1">
-            <tr><th>Descrição</th><th>Data Recebimento</th><th>Valor (R$)</th></tr>
-            ${linhasGanhos || '<tr><td colspan="3">Sem ganhos no mês</td></tr>'}
-          </table>
-          <br/>
-          <h3>Contas e Cartões (${escaparHTML(mes)})</h3>
-          <table border="1">
-            <tr><th>Status</th><th>Descrição</th><th>Parcela</th><th>Vencimento</th><th>Valor (R$)</th></tr>
-            ${linhasDespesas || '<tr><td colspan="5">Sem contas no mês</td></tr>'}
-          </table>
-          <br/>
-          <h3>Ajustes da Carteira (${escaparHTML(mes)})</h3>
-          <table border="1">
-            <tr><th>Descrição</th><th>Valor (R$)</th></tr>
-            ${linhasCarteira || '<tr><td colspan="2">Sem ajustes no mês</td></tr>'}
-          </table>
-          <br/>
-          <h3>Cofrinho CDI</h3>
-          <table border="1">
-            <tr><th>Descrição</th><th>Data Início</th><th>% CDI</th><th>Valor Inicial (R$)</th><th>Saldo Atual (R$)</th></tr>
-            ${linhasCofrinho || '<tr><td colspan="5">Sem aportes no cofrinho</td></tr>'}
-          </table>
-        </body>
-        </html>
-      `;
-
-      baixarArquivo(
-        '\ufeff' + htmlPlanilha,
-        `controle-financeiro-${mes}.xls`,
-        'application/vnd.ms-excel;charset=utf-8;'
-      );
+      window.BackupJSON.exportarExcel({
+        mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
+        entradas: entradasAtuais,
+        despesas: despesasAtuais,
+        ajustes: ajustesAtuais,
+        cofrinho: movimentosCofrinho,
+        calcularCofrinhoItem: (c) => window.CofrinhoCDI.calcularItem(c)
+      });
     }
 
     async function fazerBackupJSON() {
-      const mes = document.getElementById('mes-filtro').value || mesAtualSistema();
-      const { data: todasEntradas } = await sb.from('entradas').select('*').order('id');
-      const { data: todasDespesas } = await sb.from('despesas').select('*').order('id');
-      const resCart = await sb.from('carteira_ajustes').select('*').order('id');
-      const resCofre = await sb.from('cofrinho_movimentos').select('*').order('id');
-
-      const payloadBackup = {
-        versao: 1,
-        gerado_em: new Date().toISOString(),
-        mes_selecionado: mes,
-        taxa_cdi_anual: window.CofrinhoCDI.getTaxaAnual(),
-        entradas: todasEntradas || entradasAtuais,
-        despesas: todasDespesas || despesasAtuais,
-        carteira_ajustes: (!resCart.error && Array.isArray(resCart.data)) ? resCart.data : ajustesAtuais,
-        cofrinho_movimentos: (!resCofre.error && Array.isArray(resCofre.data)) ? resCofre.data : movimentosCofrinho
-      };
-
-      baixarArquivo(
-        JSON.stringify(payloadBackup, null, 2),
-        `backup-financeiro-${hojeISO()}.json`,
-        'application/json;charset=utf-8;'
-      );
-    }
-
-    function validarBackupJSON(dados) {
-      if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
-        throw new Error('O arquivo não contém um objeto JSON válido.');
-      }
-
-      const listas = ['entradas', 'despesas', 'carteira_ajustes', 'cofrinho_movimentos'];
-      const possuiAlgumaLista = listas.some((chave) => Array.isArray(dados[chave]));
-      if (!possuiAlgumaLista) {
-        throw new Error('O backup não contém listas de lançamentos reconhecidas.');
-      }
-
-      listas.forEach((chave) => {
-        if (typeof dados[chave] !== 'undefined' && !Array.isArray(dados[chave])) {
-          throw new Error(`O campo "${chave}" deve ser uma lista.`);
-        }
+      await window.BackupJSON.fazerBackupJSON({
+        sb,
+        mes: document.getElementById('mes-filtro').value || mesAtualSistema(),
+        entradasFallback: entradasAtuais,
+        despesasFallback: despesasAtuais,
+        ajustesFallback: ajustesAtuais,
+        cofrinhoFallback: movimentosCofrinho,
+        taxaCdiAtual: window.CofrinhoCDI.getTaxaAnual()
       });
-
-      const validarMes = (m) => /^\d{4}-\d{2}$/.test(String(m || ''));
-
-      const entradasValidas = (dados.entradas || []).map((e, idx) => {
-        const valor = Number(e && e.valor);
-        if (!e || !String(e.descricao || '').trim() || !validarMes(e.mes_referencia) || !Number.isFinite(valor)) {
-          throw new Error(`Registro de ganho inválido na posição ${idx + 1}.`);
-        }
-        return {
-          mes_referencia: e.mes_referencia,
-          descricao: String(e.descricao).trim(),
-          valor,
-          data_recebimento: e.data_recebimento ? String(e.data_recebimento).slice(0, 10) : null
-        };
-      });
-
-      const despesasValidas = (dados.despesas || []).map((d, idx) => {
-        const valor = Number(d && d.valor);
-        if (!d || !String(d.descricao || '').trim() || !validarMes(d.mes_referencia) || !Number.isFinite(valor)) {
-          throw new Error(`Registro de despesa inválido na posição ${idx + 1}.`);
-        }
-        return {
-          mes_referencia: d.mes_referencia,
-          descricao: String(d.descricao).trim(),
-          categoria: d.categoria || null,
-          valor,
-          parcela_info: d.parcela_info || null,
-          data_vencimento: d.data_vencimento ? String(d.data_vencimento).slice(0, 10) : null,
-          pago: Boolean(d.pago),
-          data_pagamento: d.data_pagamento ? String(d.data_pagamento).slice(0, 10) : null
-        };
-      });
-
-      const ajustesValidos = (dados.carteira_ajustes || []).map((a, idx) => {
-        const valor = Number(a && a.valor);
-        if (!a || !String(a.descricao || '').trim() || !validarMes(a.mes_referencia) || !Number.isFinite(valor)) {
-          throw new Error(`Registro de ajuste de carteira inválido na posição ${idx + 1}.`);
-        }
-        return {
-          mes_referencia: a.mes_referencia,
-          descricao: String(a.descricao).trim(),
-          valor
-        };
-      });
-
-      const cofrinhoValido = (dados.cofrinho_movimentos || []).map((c, idx) => {
-        const valorInicial = Number(c && c.valor_inicial);
-        const pct = Number(c && c.percentual_cdi);
-        if (!c || !String(c.descricao || '').trim() || !Number.isFinite(valorInicial) || valorInicial <= 0) {
-          throw new Error(`Registro de cofrinho inválido na posição ${idx + 1}.`);
-        }
-        return {
-          descricao: String(c.descricao).trim(),
-          valor_inicial: valorInicial,
-          percentual_cdi: Number.isFinite(pct) && pct > 0 ? pct : 100,
-          data_inicio: c.data_inicio ? String(c.data_inicio).slice(0, 10) : hojeISO()
-        };
-      });
-
-      return {
-        entradas: entradasValidas,
-        despesas: despesasValidas,
-        carteira_ajustes: ajustesValidos,
-        cofrinho_movimentos: cofrinhoValido,
-        taxa_cdi_anual: dados.taxa_cdi_anual
-      };
     }
 
     async function restaurarBackupJSON() {
-      const inputFile = document.getElementById('arquivo-backup');
-      const substituir = document.getElementById('substituir-backup').checked;
-      const statusEl = document.getElementById('backup-status');
-      statusEl.className = 'text-sm font-medium text-slate-600 dark:text-slate-300';
-      statusEl.innerText = '';
-
-      if (!inputFile || !inputFile.files || !inputFile.files.length) {
-        statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
-        statusEl.innerText = 'Selecione um arquivo de backup (.json) primeiro.';
-        return;
-      }
-
-      try {
-        const texto = await inputFile.files[0].text();
-        const bruto = JSON.parse(texto);
-        const dados = validarBackupJSON(bruto);
-
-        const msgConfirm = substituir
-          ? 'Isso irá APAGAR seus lançamentos atuais antes de restaurar os dados do backup. Deseja continuar?'
-          : 'Deseja importar os lançamentos deste backup para sua conta?';
-        if (!confirm(msgConfirm)) return;
-
-        statusEl.innerText = 'Restaurando dados...';
-
-        const { data: { user } } = await sb.auth.getUser();
-        if (!user || !user.id) {
-          throw new Error('Sessão de usuário não encontrada para gravar com segurança.');
-        }
-        const uid = user.id;
-
-        if (substituir) {
-          await sb.from('entradas').delete().eq('user_id', uid);
-          await sb.from('despesas').delete().eq('user_id', uid);
-          await sb.from('carteira_ajustes').delete().eq('user_id', uid);
-          await sb.from('cofrinho_movimentos').delete().eq('user_id', uid);
-        }
-
-        if (dados.entradas.length) {
-          const rowsEnt = dados.entradas.map(e => ({ ...e, user_id: uid }));
-          const { error } = await sb.from('entradas').insert(rowsEnt);
-          if (error) throw error;
-        }
-
-        if (dados.despesas.length) {
-          const rowsDesp = dados.despesas.map(d => ({ ...d, user_id: uid }));
-          const { error } = await sb.from('despesas').insert(rowsDesp);
-          if (error) throw error;
-        }
-
-        if (dados.carteira_ajustes.length) {
-          const rowsCart = dados.carteira_ajustes.map(a => ({ ...a, user_id: uid }));
-          await sb.from('carteira_ajustes').insert(rowsCart);
-        }
-
-        if (dados.cofrinho_movimentos.length) {
-          const rowsCofre = dados.cofrinho_movimentos.map(c => ({ ...c, user_id: uid }));
-          await sb.from('cofrinho_movimentos').insert(rowsCofre);
-        }
-
-        if (typeof dados.taxa_cdi_anual !== 'undefined') {
-          const taxaNum = Number(dados.taxa_cdi_anual);
-          if (Number.isFinite(taxaNum) && taxaNum >= 0) {
-            localStorage.setItem('taxa_cdi_anual', String(taxaNum));
-            const elTaxa = document.getElementById('taxa-cdi-anual');
-            if (elTaxa) {
-              elTaxa.value = String(taxaNum);
-              elTaxa.dataset.inicializado = '1';
-            }
-          }
-        }
-
-        inputFile.value = '';
-        statusEl.className = 'text-sm font-medium text-emerald-600 dark:text-emerald-400';
-        statusEl.innerText = 'Backup restaurado com sucesso!';
-        await carregarDados();
-      } catch (err) {
-        statusEl.className = 'text-sm font-medium text-red-600 dark:text-red-400';
-        statusEl.innerText = 'Falha ao restaurar backup: ' + (err.message || 'arquivo inválido');
-      }
+      await window.BackupJSON.restaurarBackupJSON({
+        sb,
+        onAfterRestore: carregarDados
+      });
     }
 
     function salvarTaxaCdi() {
       window.CofrinhoCDI.salvarTaxaAnual();
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
+      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, 0);
+      atualizarPatrimonioVisaoGeral();
     }
 
     function atualizarValoresCofrinhoVivo() {
-      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, saldoCarteiraAtual);
+      window.CofrinhoCDI.atualizarValoresVivo(movimentosCofrinho, 0);
+      atualizarPatrimonioVisaoGeral();
     }
 
-   function renderizarCofrinho() {
+    function atualizarPatrimonioVisaoGeral() {
+      const elPatrimonio = document.getElementById('resumo-patrimonio');
+      if (!elPatrimonio) return;
+      const totalCofre = (movimentosCofrinho || []).reduce((acc, item) => {
+        const calc = window.CofrinhoCDI.calcularItem(item, 0);
+        return acc + Number(calc.saldoAtual || 0);
+      }, 0);
+      elPatrimonio.innerText = fmt(Number(saldoCarteiraAtual || 0) + totalCofre);
+    }
+
+    function setTipoMovCofrinho(tipo, descricaoSugerida = '') {
+      tipoMovCofrinho = tipo === 'resgate' ? 'resgate' : 'aporte';
+      const isResgate = tipoMovCofrinho === 'resgate';
+
+      const btnAporte = document.getElementById('cofre-tipo-aporte');
+      const btnResgate = document.getElementById('cofre-tipo-resgate');
+      const titulo = document.getElementById('cofre-form-titulo');
+      const btnSalvar = document.getElementById('cofre-btn-salvar');
+      const wrapPct = document.getElementById('cofre-wrap-pct');
+      const wrapData = document.getElementById('cofre-wrap-data');
+      const inputDesc = document.getElementById('cofre-desc');
+      const inputData = document.getElementById('cofre-data');
+
+      if (btnAporte) {
+        btnAporte.className = !isResgate
+          ? 'px-2.5 py-1 rounded-md bg-teal-600 text-white transition-colors'
+          : 'px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 transition-colors';
+      }
+      if (btnResgate) {
+        btnResgate.className = isResgate
+          ? 'px-2.5 py-1 rounded-md bg-amber-600 text-white transition-colors'
+          : 'px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 transition-colors';
+      }
+      if (titulo) {
+        titulo.innerText = isResgate ? '- Novo Resgate no Cofrinho' : '+ Novo Depósito / Aporte';
+        titulo.className = isResgate
+          ? 'font-semibold text-amber-600 dark:text-amber-400'
+          : 'font-semibold text-teal-600 dark:text-teal-400';
+      }
+      if (btnSalvar) {
+        btnSalvar.innerText = isResgate ? 'Registrar Resgate' : 'Guardar no Cofrinho';
+        btnSalvar.className = isResgate
+          ? 'w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors'
+          : 'w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
+      }
+      if (wrapPct && wrapData) {
+        wrapPct.classList.toggle('hidden', isResgate);
+        wrapData.className = isResgate ? 'col-span-2' : 'col-span-1';
+      }
+      if (inputData && !inputData.value) {
+        inputData.value = hojeISO();
+      }
+      if (inputDesc && descricaoSugerida) {
+        inputDesc.value = isResgate ? `Resgate - ${descricaoSugerida}` : descricaoSugerida;
+        inputDesc.focus();
+      }
+    }
+
+    function prepararMovimentoCofrinho(id, tipo) {
+      const item = movimentosCofrinho.find((m) => String(m.id) === String(id));
+      setTipoMovCofrinho(tipo, item ? item.descricao : '');
+      const valInput = document.getElementById('cofre-val');
+      if (valInput) {
+        valInput.value = '';
+        valInput.focus();
+      }
+    }
+
+    function renderizarCofrinho() {
       window.CofrinhoCDI.renderizarLista(
         movimentosCofrinho,
         0,
         (id) => deletar('cofrinho_movimentos', id),
-        (id, tipo) => movimentarCofrinho(id, tipo)
+        (id, tipo) => prepararMovimentoCofrinho(id, tipo)
       );
-    }
-
-    async function movimentarCofrinho(id, tipo) {
-      const item = movimentosCofrinho.find((m) => String(m.id) === String(id));
-      if (!item) return;
-
-      const calc = window.CofrinhoCDI.calcularItem(item, 0);
-      const saldoAtual = Number(calc.saldoAtual.toFixed(2));
-      const isAporte = tipo === 'aporte';
-
-      const promptMsg = isAporte
-        ? `Aporte em "${item.descricao}"\nSaldo atual: ${fmt(saldoAtual)}\n\nInforme o valor do aporte (R$):`
-        : `Resgate de "${item.descricao}"\nSaldo disponível: ${fmt(saldoAtual)}\n\nInforme o valor (R$) ou digite TUDO para resgatar o total:`;
-
-      const resposta = prompt(promptMsg);
-      if (resposta === null) return;
-
-      const limpo = resposta.trim().toUpperCase();
-      let valorMov = 0;
-
-      if (!isAporte && limpo === 'TUDO') {
-        valorMov = saldoAtual;
-      } else {
-        valorMov = parseFloat(limpo.replace(/\./g, '').replace(',', '.'));
-      }
-
-      if (!Number.isFinite(valorMov) || valorMov <= 0) {
-        alert('Digite um valor numérico maior que zero.');
-        return;
-      }
-
-      if (!isAporte && valorMov > saldoAtual + 0.01) {
-        alert(`Saldo insuficiente. Disponível: ${fmt(saldoAtual)}`);
-        return;
-      }
-
-      const novoSaldo = isAporte
-        ? Number((calc.saldoAtual + valorMov).toFixed(4))
-        : Number((calc.saldoAtual - valorMov).toFixed(4));
-
-      if (!isAporte && novoSaldo < 0.01) {
-        if (!confirm(`O saldo restante será R$ 0,00. Deseja encerrar o item "${item.descricao}"?`)) {
-          return;
-        }
-        const { error } = await sb.from('cofrinho_movimentos').delete().eq('id', item.id);
-        if (error) {
-          alert('Erro ao encerrar item do cofrinho: ' + error.message);
-          return;
-        }
-        await carregarDados();
-        return;
-      }
-
-      const { error } = await sb
-        .from('cofrinho_movimentos')
-        .update({
-          valor_inicial: novoSaldo,
-          data_inicio: hojeISO()
-        })
-        .eq('id', item.id);
-
-      if (error) {
-        alert('Erro ao atualizar cofrinho: ' + error.message);
-        return;
-      }
-
-      await carregarDados();
+      atualizarPatrimonioVisaoGeral();
     }
 
     setInterval(() => {
@@ -1017,6 +758,7 @@
       });
       if (tela === 'visao') {
         atualizarGrafico(...ultimosDadosGrafico);
+        atualizarPatrimonioVisaoGeral();
       }
       if (tela === 'ganhos') {
         const entData = document.getElementById('ent-data');
@@ -1521,16 +1263,19 @@
 
     async function addMovimentoCofrinho() {
       const descricao = document.getElementById('cofre-desc').value.trim();
-      const valor_inicial = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
+      const valorBruto = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
       const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
       const data_inicio = document.getElementById('cofre-data').value || hojeISO();
 
-      if (!descricao || isNaN(valor_inicial) || valor_inicial <= 0) {
-        alert('Preencha a descrição e um valor inicial maior que zero.');
+      if (!descricao || isNaN(valorBruto) || valorBruto <= 0) {
+        alert('Preencha a descrição e um valor maior que zero.');
         return;
       }
 
-      const pctSeguro = isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi;
+      const isResgate = tipoMovCofrinho === 'resgate';
+      const valor_inicial = isResgate ? -Math.abs(valorBruto) : Math.abs(valorBruto);
+      const pctSeguro = isResgate ? 0 : (isNaN(percentual_cdi) || percentual_cdi <= 0 ? 100 : percentual_cdi);
+
       const { error } = await sb.from('cofrinho_movimentos').insert([{
         descricao,
         valor_inicial,
@@ -1546,6 +1291,7 @@
       document.getElementById('cofre-desc').value = '';
       document.getElementById('cofre-val').value = '';
       document.getElementById('cofre-pct').value = '100';
+      setTipoMovCofrinho('aporte');
       await carregarDados();
     }
 
