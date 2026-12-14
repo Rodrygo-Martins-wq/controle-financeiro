@@ -297,7 +297,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">Carteira — Valor Real</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas, ajustes e transferências ao cofrinho</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Quanto você tem de fato considerando ganhos, contas pagas, ajustes e transferências com o cofrinho</p>
         </div>
         <button type="button" onclick="navegarTela('visao')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">← Voltar para Visão Geral</button>
       </div>
@@ -434,8 +434,8 @@
 
           <label class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer mb-3 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
             <span class="flex items-center gap-2">
-              <input id="cofre-debitar-carteira" type="checkbox" checked class="w-4 h-4 accent-teal-600 rounded" />
-              <span>Descontar este aporte do Saldo Real da Carteira</span>
+              <input id="cofre-sync-carteira" type="checkbox" checked class="w-4 h-4 accent-teal-600 rounded" />
+              <span id="cofre-sync-carteira-label">Descontar este aporte do Saldo Real da Carteira</span>
             </span>
             <span id="cofre-saldo-carteira-disp" class="font-bold text-indigo-600 dark:text-indigo-400">R$ 0,00</span>
           </label>
@@ -681,20 +681,31 @@
       }
     }
 
-    async function descontarCarteiraParaCofrinho(descricao, valorPositivo, mesRef) {
+    async function sincronizarCarteiraComCofrinho(descricao, valorPositivo, isResgate, mesRef) {
       if (!sb) return false;
-      const chk = document.getElementById('cofre-debitar-carteira');
-      if (!chk || !chk.checked || tipoMovCofrinho === 'resgate') return true;
+      const chk = document.getElementById('cofre-sync-carteira');
+      if (!chk || !chk.checked) return true;
 
       const mes = mesRef || document.getElementById('mes-filtro').value || mesAtualSistema();
+      const valorAjuste = isResgate
+        ? Math.abs(Number(valorPositivo))
+        : -Math.abs(Number(valorPositivo));
+      const descAjuste = isResgate
+        ? `Resgate Cofrinho: ${descricao}`
+        : `Cofrinho: ${descricao}`;
+
       const { error } = await sb.from('carteira_ajustes').insert([{
         mes_referencia: mes,
-        descricao: `Cofrinho: ${descricao}`,
-        valor: -Math.abs(Number(valorPositivo))
+        descricao: descAjuste,
+        valor: valorAjuste
       }]);
 
       if (error) {
-        alert('O aporte foi salvo no cofrinho, mas não foi possível descontar da carteira automaticamente: ' + error.message);
+        alert(
+          isResgate
+            ? 'O resgate foi registrado no cofrinho, mas não foi possível devolver o valor para a carteira: ' + error.message
+            : 'O aporte foi salvo no cofrinho, mas não foi possível descontar da carteira automaticamente: ' + error.message
+        );
         return false;
       }
       return true;
@@ -812,6 +823,8 @@
       const wrapData = document.getElementById('cofre-wrap-data');
       const inputDesc = document.getElementById('cofre-desc');
       const inputData = document.getElementById('cofre-data');
+      const chkSync = document.getElementById('cofre-sync-carteira');
+      const lblSync = document.getElementById('cofre-sync-carteira-label');
 
       if (btnAporte) {
         btnAporte.className = !isResgate
@@ -832,6 +845,16 @@
         titulo.className = isResgate
           ? 'font-semibold text-amber-600 dark:text-amber-400'
           : 'font-semibold text-teal-600 dark:text-teal-400';
+      }
+      if (chkSync) {
+        chkSync.className = isResgate
+          ? 'w-4 h-4 accent-amber-600 rounded'
+          : 'w-4 h-4 accent-teal-600 rounded';
+      }
+      if (lblSync) {
+        lblSync.innerText = isResgate
+          ? 'Devolver este resgate para o Saldo Real da Carteira'
+          : 'Descontar este aporte do Saldo Real da Carteira';
       }
       if (btnSalvar) {
         btnSalvar.innerText = cofreAlvoId
@@ -1283,7 +1306,7 @@
                   <input
                     id="edit-desc-entradas-${e.id}"
                     type="text"
-                    value="${String(e.descricao).replace(/"/g, '&quot;')}"
+                    value="${String(e.descricao).replace(/"/g, '"')}"
                     onkeydown="if(event.key==='Enter') salvarEdicao('entradas', ${e.id}); if(event.key==='Escape') cancelarEdicao();"
                     class="flex-1 min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                   />
@@ -1336,7 +1359,7 @@
                     <input
                       id="edit-desc-despesas-${d.id}"
                       type="text"
-                      value="${String(d.descricao).replace(/"/g, '&quot;')}"
+                      value="${String(d.descricao).replace(/"/g, '"')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-full min-w-[130px] border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -1346,7 +1369,7 @@
                       id="edit-parc-despesas-${d.id}"
                       type="text"
                       placeholder="ex: 04 de 10"
-                      value="${String(d.parcela_info || '').replace(/"/g, '&quot;')}"
+                      value="${String(d.parcela_info || '').replace(/"/g, '"')}"
                       onkeydown="if(event.key==='Enter') salvarEdicao('despesas', ${d.id}); if(event.key==='Escape') cancelarEdicao();"
                       class="w-24 border dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-2 py-1 rounded text-xs"
                     />
@@ -1543,13 +1566,12 @@
           }
         }
 
-        if (!isResgate) {
-          await descontarCarteiraParaCofrinho(
-            descricao || itemExistente.descricao,
-            valorBruto,
-            document.getElementById('mes-filtro').value
-          );
-        }
+        await sincronizarCarteiraComCofrinho(
+          descricao || itemExistente.descricao,
+          valorBruto,
+          isResgate,
+          document.getElementById('mes-filtro').value
+        );
 
         cancelarSelecaoCofrinho();
         await carregarDados();
@@ -1577,13 +1599,12 @@
         return;
       }
 
-      if (!isResgate) {
-        await descontarCarteiraParaCofrinho(
-          descricao,
-          valorBruto,
-          document.getElementById('mes-filtro').value
-        );
-      }
+      await sincronizarCarteiraComCofrinho(
+        descricao,
+        valorBruto,
+        isResgate,
+        document.getElementById('mes-filtro').value
+      );
 
       cancelarSelecaoCofrinho();
       await carregarDados();
