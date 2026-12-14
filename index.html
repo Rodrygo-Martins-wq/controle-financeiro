@@ -282,8 +282,8 @@
             <span id="total-ganhos-tela" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
           </div>
 
-          <!-- FILTRO DE BUSCA E ORDENAÇÃO EM GANHOS -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <!-- FILTRO DE BUSCA, ORDENAÇÃO E LIMPAR FILTROS EM GANHOS -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
             <input
               id="filtro-gan-busca"
               type="text"
@@ -301,6 +301,13 @@
               <option value="valor_desc">Ordenar: Maior valor</option>
               <option value="valor_asc">Ordenar: Menor valor</option>
             </select>
+            <button
+              type="button"
+              onclick="limparFiltrosGanhos()"
+              class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
+            >
+              Limpar filtros
+            </button>
           </div>
 
           <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
@@ -355,8 +362,8 @@
             <span id="desp-total-mes" class="font-bold text-blue-600 dark:text-blue-400">R$ 0,00</span>
           </div>
 
-          <!-- BARRA DE PESQUISA, FILTROS E ORDENAÇÃO -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <!-- BARRA DE PESQUISA, FILTROS, ORDENAÇÃO E LIMPAR FILTROS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
             <input
               id="filtro-desp-busca"
               type="text"
@@ -390,6 +397,13 @@
               <option value="valor_desc">Ordenar: Maior valor</option>
               <option value="valor_asc">Ordenar: Menor valor</option>
             </select>
+            <button
+              type="button"
+              onclick="limparFiltrosDespesas()"
+              class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
+            >
+              Limpar filtros
+            </button>
           </div>
 
           <ul id="lista-despesas" class="divide-y dark:divide-slate-800 text-sm"></ul>
@@ -483,8 +497,8 @@
         <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 space-y-4">
           <h3 class="font-bold dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
 
-          <!-- FILTRO DE BUSCA E ORDENAÇÃO NA CARTEIRA -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+          <!-- FILTRO DE BUSCA, ORDENAÇÃO E LIMPAR FILTROS NA CARTEIRA -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
             <input
               id="filtro-cart-busca"
               type="text"
@@ -501,6 +515,13 @@
               <option value="valor_desc">Ordenar: Maior valor</option>
               <option value="valor_asc">Ordenar: Menor valor</option>
             </select>
+            <button
+              type="button"
+              onclick="limparFiltrosCarteira()"
+              class="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
+            >
+              Limpar filtros
+            </button>
           </div>
 
           <ul id="lista-carteira" class="divide-y dark:divide-slate-800 text-sm"></ul>
@@ -1731,6 +1752,34 @@
         notificar('sucesso', 'Lançamento atualizado.');
         await carregarDados(false);
       });
+    }
+
+    function limparFiltrosGanhos() {
+      const busca = document.getElementById('filtro-gan-busca');
+      const ordem = document.getElementById('ordenar-gan');
+      if (busca) busca.value = '';
+      if (ordem) ordem.value = 'data_asc';
+      renderizarListas();
+    }
+
+    function limparFiltrosDespesas() {
+      const busca = document.getElementById('filtro-desp-busca');
+      const cat = document.getElementById('filtro-desp-categoria');
+      const status = document.getElementById('filtro-desp-status');
+      const ordem = document.getElementById('ordenar-desp');
+      if (busca) busca.value = '';
+      if (cat) cat.value = '';
+      if (status) status.value = 'todas';
+      if (ordem) ordem.value = 'vencimento_asc';
+      renderizarListas();
+    }
+
+    function limparFiltrosCarteira() {
+      const busca = document.getElementById('filtro-cart-busca');
+      const ordem = document.getElementById('ordenar-cart');
+      if (busca) busca.value = '';
+      if (ordem) ordem.value = 'ordem_padrao';
+      renderizarCarteiraLista();
     }
 
     function atualizarOpcoesCategoria() {
