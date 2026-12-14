@@ -186,7 +186,7 @@ window.BackupJSON = (() => {
     const taxaSalva =
       typeof taxaCdiAtual !== 'undefined'
         ? taxaCdiAtual
-        : parseFloat(localStorage.getItem('taxa_cdi_anual') || '10.65');
+        : parseFloat(localStorage.getItem('taxa_cdi_anual') || '100');
 
     const payloadBackup = {
       versao: 1,
@@ -271,13 +271,13 @@ window.BackupJSON = (() => {
     const cofrinhoValido = (dados.cofrinho_movimentos || []).map((c, idx) => {
       const valorInicial = Number(c && c.valor_inicial);
       const pct = Number(c && c.percentual_cdi);
-      if (!c || !String(c.descricao || '').trim() || !Number.isFinite(valorInicial) || valorInicial <= 0) {
+      if (!c || !String(c.descricao || '').trim() || !Number.isFinite(valorInicial) || valorInicial === 0) {
         throw new Error(`Registro de cofrinho inválido na posição ${idx + 1}.`);
       }
       return {
         descricao: String(c.descricao).trim(),
         valor_inicial: valorInicial,
-        percentual_cdi: Number.isFinite(pct) && pct > 0 ? pct : 100,
+        percentual_cdi: Number.isFinite(pct) && pct >= 0 ? pct : 100,
         data_inicio: c.data_inicio ? String(c.data_inicio).slice(0, 10) : hojeISO()
       };
     });
