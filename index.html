@@ -503,6 +503,7 @@
     let saldoCarteiraAtual = 0;
     let editandoItem = null;
     let tipoMovCofrinho = 'aporte';
+    let cofreAlvoId = null;
 
     const fmt = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -613,10 +614,13 @@
       elPatrimonio.innerText = fmt(Number(saldoCarteiraAtual || 0) + totalCofre);
     }
 
-    function setTipoMovCofrinho(tipo, descricaoSugerida = '') {
+    function setTipoMovCofrinho(tipo, descricaoSugerida = '', manterAlvo = false) {
       tipoMovCofrinho = tipo === 'resgate' ? 'resgate' : 'aporte';
-      const isResgate = tipoMovCofrinho === 'resgate';
+      if (!manterAlvo) {
+        cofreAlvoId = null;
+      }
 
+      const isResgate = tipoMovCofrinho === 'resgate';
       const btnAporte = document.getElementById('cofre-tipo-aporte');
       const btnResgate = document.getElementById('cofre-tipo-resgate');
       const titulo = document.getElementById('cofre-form-titulo');
@@ -637,33 +641,48 @@
           : 'px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-300 transition-colors';
       }
       if (titulo) {
-        titulo.innerText = isResgate ? '- Novo Resgate no Cofrinho' : '+ Novo Depósito / Aporte';
+        if (cofreAlvoId) {
+          titulo.innerText = isResgate ? '- Resgatar do Cofre Selecionado' : '+ Aportar no Cofre Selecionado';
+        } else {
+          titulo.innerText = isResgate ? '- Novo Resgate no Cofrinho' : '+ Novo Depósito / Aporte';
+        }
         titulo.className = isResgate
           ? 'font-semibold text-amber-600 dark:text-amber-400'
           : 'font-semibold text-teal-600 dark:text-teal-400';
       }
       if (btnSalvar) {
-        btnSalvar.innerText = isResgate ? 'Registrar Resgate' : 'Guardar no Cofrinho';
+        btnSalvar.innerText = cofreAlvoId
+          ? (isResgate ? 'Confirmar Resgate' : 'Confirmar Aporte')
+          : (isResgate ? 'Registrar Resgate' : 'Guardar no Cofrinho');
         btnSalvar.className = isResgate
           ? 'w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors'
           : 'w-full bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
       }
       if (wrapPct && wrapData) {
-        wrapPct.classList.toggle('hidden', isResgate);
-        wrapData.className = isResgate ? 'col-span-2' : 'col-span-1';
+        const esconderPct = isResgate || Boolean(cofreAlvoId);
+        wrapPct.classList.toggle('hidden', esconderPct);
+        wrapData.className = esconderPct ? 'col-span-2' : 'col-span-1';
       }
       if (inputData && !inputData.value) {
         inputData.value = hojeISO();
       }
       if (inputDesc && descricaoSugerida) {
-        inputDesc.value = isResgate ? `Resgate - ${descricaoSugerida}` : descricaoSugerida;
-        inputDesc.focus();
+        inputDesc.value = descricaoSugerida;
       }
     }
 
     function prepararMovimentoCofrinho(id, tipo) {
       const item = movimentosCofrinho.find((m) => String(m.id) === String(id));
-      setTipoMovCofrinho(tipo, item ? item.descricao : '');
+      if (!item) return;
+
+      cofreAlvoId = item.id;
+      setTipoMovCofrinho(tipo, item.descricao, true);
+
+      const pctInput = document.getElementById('cofre-pct');
+      if (pctInput) {
+        pctInput.value = String(Number(item.percentual_cdi) || 100);
+      }
+
       const valInput = document.getElementById('cofre-val');
       if (valInput) {
         valInput.value = '';
@@ -1265,10 +1284,71 @@
       const descricao = document.getElementById('cofre-desc').value.trim();
       const valorBruto = parseFloat(String(document.getElementById('cofre-val').value).replace(',', '.'));
       const percentual_cdi = parseFloat(String(document.getElementById('cofre-pct').value).replace(',', '.'));
-      const data_inicio = document.getElementById('cofre-data').value || hojeISO();
+      const dataMov = document.getElementById('cofre-data').value || hojeISO();
+      const msgEl = document.getElementById('cofre-msg');
 
-      if (!descricao || isNaN(valorBruto) || valorBruto <= 0) {
-        alert('Preencha a descrição e um valor maior que zero.');
+      if (isNaN(valorBruto) || valorBruto <= 0) {
+        alert('Preencha um valor maior que zero.');
+        return;
+      }
+
+      if (msgEl) msgEl.innerText = '';
+
+      if (cofreAlvoId !== null) {
+        const itemExistente = movimentosCofrinho.find((m) => String(m.id) === String(cofreAlvoId));
+        if (!itemExistente) {
+          cofreAlvoId = null;
+          return;
+        }
+
+        const calc = window.CofrinhoCDI.calcularItem(itemExistente, 0);
+        const isResgate = tipoMovCofrinho === 'resgate';
+
+        if (isResgate && valorBruto > calc.saldoAtual + 0.01) {
+          alert(`Valor de resgate maior que o saldo disponível (${fmt(calc.saldoAtual)}).`);
+          return;
+        }
+
+        const novoPrincipal = isResgate
+          ? Number(Math.max(0, calc.saldoAtual - valorBruto).toFixed(4))
+          : Number((calc.saldoAtual + valorBruto).toFixed(4));
+
+        if (isResgate && novoPrincipal < 0.01) {
+          if (!confirm(`O saldo restante ficará zerado. Deseja encerrar "${itemExistente.descricao}"?`)) {
+            return;
+          }
+          const { error } = await sb.from('cofrinho_movimentos').delete().eq('id', itemExistente.id);
+          if (error) {
+            if (msgEl) msgEl.innerText = 'Erro ao encerrar cofre: ' + error.message;
+            return;
+          }
+        } else {
+          const { error } = await sb
+            .from('cofrinho_movimentos')
+            .update({
+              descricao: descricao || itemExistente.descricao,
+              valor_inicial: novoPrincipal,
+              data_inicio: dataMov
+            })
+            .eq('id', itemExistente.id);
+
+          if (error) {
+            if (msgEl) msgEl.innerText = 'Erro ao atualizar cofre: ' + error.message;
+            return;
+          }
+        }
+
+        cofreAlvoId = null;
+        document.getElementById('cofre-desc').value = '';
+        document.getElementById('cofre-val').value = '';
+        document.getElementById('cofre-pct').value = '100';
+        setTipoMovCofrinho('aporte', '', false);
+        await carregarDados();
+        return;
+      }
+
+      if (!descricao) {
+        alert('Preencha a descrição.');
         return;
       }
 
@@ -1280,18 +1360,18 @@
         descricao,
         valor_inicial,
         percentual_cdi: pctSeguro,
-        data_inicio
+        data_inicio: dataMov
       }]);
 
       if (error) {
-        document.getElementById('cofre-msg').innerText = 'Erro ao salvar no cofrinho: ' + error.message;
+        if (msgEl) msgEl.innerText = 'Erro ao salvar no cofrinho: ' + error.message;
         return;
       }
 
       document.getElementById('cofre-desc').value = '';
       document.getElementById('cofre-val').value = '';
       document.getElementById('cofre-pct').value = '100';
-      setTipoMovCofrinho('aporte');
+      setTipoMovCofrinho('aporte', '', false);
       await carregarDados();
     }
 
