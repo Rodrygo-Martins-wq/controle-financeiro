@@ -673,7 +673,7 @@
           : 'flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors';
       }
       if (btnCancelar) {
-        btnCancelar.classList.toggle('hidden', !cofreAlvoId);
+        btnCancelar.style.display = (cofreAlvoId || isResgate) ? 'inline-block' : 'none';
       }
       if (wrapPct && wrapData) {
         const esconderPct = isResgate || Boolean(cofreAlvoId);
