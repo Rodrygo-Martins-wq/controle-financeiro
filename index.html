@@ -184,7 +184,7 @@
         <button type="button" onclick="navegarTela('carteira')" class="text-left bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border-l-4 border-indigo-500 hover:ring-2 hover:ring-indigo-500/40 transition-all">
           <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-semibold">Saldo Real na Carteira →</p>
           <p id="card-carteira-real" class="text-2xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">R$ 0,00</p>
-          <p id="card-saldo-previsto-sub" class="text-[11px] text-slate-400 mt-1">Previsto: R$ 0,00</p>
+          <p id="card-saldo-previsto-sub" class="text-[11px] text-slate-400 mt-1">Líquido previsto: R$ 0,00</p>
         </button>
       </div>
 
@@ -217,6 +217,7 @@
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
               <p class="text-xs text-slate-500 dark:text-slate-400">Saldo Líquido Previsto</p>
               <p id="resumo-previsto" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">R$ 0,00</p>
+              <p id="resumo-previsto-detalhe" class="text-[11px] text-slate-400 mt-0.5">Ganhos - Pago - Falta Pagar</p>
             </div>
             <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/70">
               <p class="text-xs text-slate-500 dark:text-slate-400">Cofrinho CDI (Estimado)</p>
@@ -2207,9 +2208,11 @@
         const totalGanhos = entradasAtuais.reduce((s, i) => s + Number(i.valor), 0);
         const totalDespesas = despesasAtuais.reduce((s, i) => s + Number(i.valor), 0);
         const totalPago = despesasAtuais.filter(i => i.pago).reduce((s, i) => s + Number(i.valor), 0);
-        const faltaPagar = totalDespesas - totalPago;
-        const saldoLiquidoPrevisto = totalGanhos - totalDespesas;
+        const faltaPagar = Math.max(0, totalDespesas - totalPago);
         const totalAjustesCarteira = ajustesAtuais.reduce((s, i) => s + Number(i.valor), 0);
+
+        // Saldo líquido previsto desconta tanto o que já foi pago quanto o que falta pagar (e inclui ajustes da carteira)
+        const saldoLiquidoPrevisto = totalGanhos + totalAjustesCarteira - totalPago - faltaPagar;
 
         const valorRealCarteira = totalGanhos - totalPago + totalAjustesCarteira;
         saldoCarteiraAtual = valorRealCarteira;
@@ -2219,7 +2222,7 @@
         document.getElementById('card-despesas').innerText = fmt(totalDespesas);
         document.getElementById('card-pendente').innerText = fmt(faltaPagar);
         document.getElementById('card-carteira-real').innerText = fmt(valorRealCarteira);
-        document.getElementById('card-saldo-previsto-sub').innerText = `Previsto: ${fmt(saldoLiquidoPrevisto)}`;
+        document.getElementById('card-saldo-previsto-sub').innerText = `Líquido previsto: ${fmt(saldoLiquidoPrevisto)}`;
         document.getElementById('total-ganhos-tela').innerText = fmt(totalGanhos);
 
         const elDespMetaGanhos = document.getElementById('desp-meta-ganhos');
@@ -2244,7 +2247,16 @@
         document.getElementById('carteira-falta-pagar').innerText = fmt(faltaPagar);
 
         document.getElementById('resumo-pago').innerText = fmt(totalPago);
-        document.getElementById('resumo-previsto').innerText = fmt(saldoLiquidoPrevisto);
+        const elPrevisto = document.getElementById('resumo-previsto');
+        elPrevisto.innerText = fmt(saldoLiquidoPrevisto);
+        elPrevisto.className = saldoLiquidoPrevisto < 0
+          ? 'text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5'
+          : 'text-lg font-bold text-slate-800 dark:text-white mt-0.5';
+
+        const elPrevistoDetalhe = document.getElementById('resumo-previsto-detalhe');
+        if (elPrevistoDetalhe) {
+          elPrevistoDetalhe.innerText = `Descontando ${fmt(totalPago)} pago e ${fmt(faltaPagar)} a pagar`;
+        }
 
         atualizarOpcoesCategoria();
         renderizarListas();
