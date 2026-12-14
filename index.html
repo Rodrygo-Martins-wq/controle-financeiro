@@ -869,7 +869,7 @@
         movimentosCofrinho,
         0,
         (id) => deletar('cofrinho_movimentos', id),
-        saldoCarteiraAtual
+        (id, tipo) => movimentarCofrinho(id, tipo)
       );
     }
 
