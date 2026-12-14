@@ -114,20 +114,26 @@ window.CofrinhoCDI = (() => {
       const calc = calcularItem(item);
       const dataFmt = formatarDataBR(item.data_inicio) || '-';
       return `
-        <li class="py-3 flex flex-wrap justify-between items-center gap-3">
-          <div class="min-w-0">
-            <p class="font-semibold text-slate-800 dark:text-white">${escaparHTML(item.descricao)}</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Inicial: ${fmt(item.valor_inicial)} • <strong>${calc.pctCdi}% do CDI</strong> • Desde ${escaparHTML(dataFmt)}</p>
+        <li class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold text-slate-800 dark:text-white break-words">${escaparHTML(item.descricao)}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Inicial: ${fmt(item.valor_inicial)} <span class="mx-1">•</span> <strong>${calc.pctCdi}% do CDI</strong> <span class="mx-1">•</span> Desde ${escaparHTML(dataFmt)}</p>
           </div>
-          <div class="flex items-center gap-3">
-            <div class="text-right tabular-nums">
-              <p id="cofre-item-saldo-${escaparHTML(item.id)}" class="font-bold text-teal-600 dark:text-teal-400">${fmtVivo(calc.saldoAtual)}</p>
-              <p id="cofre-item-rend-${escaparHTML(item.id)}" class="text-[11px] text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}</p>
+          <div class="flex flex-col sm:items-end gap-3">
+            <div class="text-left sm:text-right tabular-nums">
+              <p id="cofre-item-saldo-${escaparHTML(item.id)}" class="text-lg font-bold text-teal-600 dark:text-teal-400">${fmtVivo(calc.saldoAtual)}</p>
+              <p id="cofre-item-rend-${escaparHTML(item.id)}" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">${calc.rendimento >= 0 ? '+' : ''}${fmtVivo(calc.rendimento)}</p>
             </div>
-            <div class="flex flex-col gap-1">
-              <button type="button" data-cofre-action="aporte" data-id="${escaparHTML(item.id)}" class="text-[11px] text-teal-600 hover:underline">+ Aportar</button>
-              <button type="button" data-cofre-action="resgate" data-id="${escaparHTML(item.id)}" class="text-[11px] text-amber-600 hover:underline">Resgatar</button>
-              <button type="button" data-cofre-del="${escaparHTML(item.id)}" class="text-xs text-red-400 hover:text-red-600">Excluir</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-cofre-action="aporte" data-id="${escaparHTML(item.id)}" class="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-xs font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
+                <span aria-hidden="true" class="text-sm leading-none">+</span> Aporte
+              </button>
+              <button type="button" data-cofre-action="resgate" data-id="${escaparHTML(item.id)}" class="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-xs font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
+                <span aria-hidden="true" class="text-sm leading-none">−</span> Resgate
+              </button>
+              <button type="button" data-cofre-del="${escaparHTML(item.id)}" aria-label="Excluir ${escaparHTML(item.descricao)}" class="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 py-2 rounded-lg border border-red-200 dark:border-red-900/70 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900">
+                <span aria-hidden="true">×</span> Excluir
+              </button>
             </div>
           </div>
         </li>`;
