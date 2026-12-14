@@ -276,11 +276,33 @@
           <p id="ent-msg" class="text-xs text-amber-600 dark:text-amber-400 mt-2"></p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-          <div class="flex justify-between items-center mb-3">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 space-y-4">
+          <div class="flex justify-between items-center">
             <h3 class="font-bold dark:text-white">Lançamentos de Ganhos</h3>
             <span id="total-ganhos-tela" class="font-bold text-emerald-600 dark:text-emerald-400">R$ 0,00</span>
           </div>
+
+          <!-- FILTRO DE BUSCA E ORDENAÇÃO EM GANHOS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <input
+              id="filtro-gan-busca"
+              type="text"
+              oninput="renderizarListas()"
+              placeholder="Buscar ganho por descrição..."
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            />
+            <select
+              id="ordenar-gan"
+              onchange="renderizarListas()"
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            >
+              <option value="data_asc">Ordenar: Data de recebimento (mais antiga)</option>
+              <option value="data_desc">Ordenar: Data de recebimento (mais recente)</option>
+              <option value="valor_desc">Ordenar: Maior valor</option>
+              <option value="valor_asc">Ordenar: Menor valor</option>
+            </select>
+          </div>
+
           <ul id="lista-entradas" class="divide-y dark:divide-slate-800 text-sm"></ul>
         </div>
       </div>
@@ -458,8 +480,29 @@
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2">
-          <h3 class="font-bold mb-3 dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm lg:col-span-2 space-y-4">
+          <h3 class="font-bold dark:text-white">Movimentações / Ajustes da Carteira no Mês</h3>
+
+          <!-- FILTRO DE BUSCA E ORDENAÇÃO NA CARTEIRA -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <input
+              id="filtro-cart-busca"
+              type="text"
+              oninput="renderizarCarteiraLista()"
+              placeholder="Buscar movimentação na carteira..."
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            />
+            <select
+              id="ordenar-cart"
+              onchange="renderizarCarteiraLista()"
+              class="border dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 rounded-lg text-xs"
+            >
+              <option value="ordem_padrao">Ordenar: Ordem de lançamento</option>
+              <option value="valor_desc">Ordenar: Maior valor</option>
+              <option value="valor_asc">Ordenar: Menor valor</option>
+            </select>
+          </div>
+
           <ul id="lista-carteira" class="divide-y dark:divide-slate-800 text-sm"></ul>
         </div>
       </div>
@@ -661,7 +704,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // 1. NOTIFICAÇÕES E CONFIRMAÇÃO CUSTOMIZADA
     function notificar(tipo, mensagem) {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -735,7 +777,6 @@
       });
     }
 
-    // 2. ESTADOS DE CARREGAMENTO E BLOQUEIO DE BOTÕES
     function setEstadoCarregamento(ativo, mensagem = 'Carregando informações.', botaoEl = null) {
       const banner = document.getElementById('status-carregamento');
       const textoEl = document.getElementById('status-carregamento-texto');
@@ -1301,7 +1342,6 @@
 
     aplicarTema(localStorage.getItem('tema_dashboard') || 'light');
 
-    // 4. NAVEGAÇÃO COM HISTÓRICO DO NAVEGADOR (pushState + popstate)
     function aplicarTelaNaUI(tela) {
       telaAtual = tela;
       const telas = ['visao', 'ganhos', 'despesas', 'carteira', 'cofrinho', 'backup'];
@@ -1693,7 +1733,6 @@
       });
     }
 
-    // 3. CONSULTA: FILTROS, ORDENAÇÃO E HISTÓRICO DE MOVIMENTAÇÕES
     function atualizarOpcoesCategoria() {
       const selectCat = document.getElementById('filtro-desp-categoria');
       if (!selectCat) return;
@@ -1714,6 +1753,24 @@
       } else {
         selectCat.value = '';
       }
+    }
+
+    function obterEntradasFiltradasEOrdenadas() {
+      const busca = (document.getElementById('filtro-gan-busca')?.value || '').trim().toLowerCase();
+      const ordemSel = document.getElementById('ordenar-gan')?.value || 'data_asc';
+
+      const filtradas = entradasAtuais.filter((e) => {
+        return !busca || String(e.descricao || '').toLowerCase().includes(busca);
+      });
+
+      return filtradas.sort((a, b) => {
+        if (ordemSel === 'valor_desc') return Number(b.valor) - Number(a.valor);
+        if (ordemSel === 'valor_asc') return Number(a.valor) - Number(b.valor);
+        const da = String(a.data_recebimento || '9999-12-31');
+        const db = String(b.data_recebimento || '9999-12-31');
+        if (ordemSel === 'data_desc') return db.localeCompare(da) || (Number(b.id) - Number(a.id));
+        return da.localeCompare(db) || (Number(a.id) - Number(b.id));
+      });
     }
 
     function obterDespesasFiltradasEOrdenadas() {
@@ -1741,6 +1798,45 @@
         if (ordemSel === 'vencimento_desc') return db.localeCompare(da);
         return da.localeCompare(db);
       });
+    }
+
+    function obterAjustesFiltradosEOrdenados() {
+      const busca = (document.getElementById('filtro-cart-busca')?.value || '').trim().toLowerCase();
+      const ordemSel = document.getElementById('ordenar-cart')?.value || 'ordem_padrao';
+
+      const filtrados = ajustesAtuais.filter((a) => {
+        return !busca || String(a.descricao || '').toLowerCase().includes(busca);
+      });
+
+      if (ordemSel === 'valor_desc') {
+        return filtrados.sort((a, b) => Number(b.valor) - Number(a.valor));
+      }
+      if (ordemSel === 'valor_asc') {
+        return filtrados.sort((a, b) => Number(a.valor) - Number(b.valor));
+      }
+      return filtrados;
+    }
+
+    function renderizarCarteiraLista() {
+      const ul = document.getElementById('lista-carteira');
+      if (!ul) return;
+
+      const itens = obterAjustesFiltradosEOrdenados();
+      ul.innerHTML = itens.length
+        ? itens.map(a => {
+            const valNum = Number(a.valor);
+            const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            return `
+              <li class="py-2.5 flex justify-between items-center">
+                <span>${escaparHTML(a.descricao)}</span>
+                <div class="flex items-center gap-3">
+                  <span class="font-semibold ${cor}">${fmt(valNum)}</span>
+                  <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
+                </div>
+              </li>
+            `;
+          }).join('')
+        : `<li class="py-4 text-center text-slate-400">Nenhuma movimentação encontrada para este filtro.</li>`;
     }
 
     function renderizarHistorico() {
@@ -1810,8 +1906,10 @@
     }
 
     function renderizarListas() {
-      document.getElementById('lista-entradas').innerHTML = entradasAtuais.length
-        ? entradasAtuais.map(e => {
+      const entradasVisiveis = obterEntradasFiltradasEOrdenadas();
+
+      document.getElementById('lista-entradas').innerHTML = entradasVisiveis.length
+        ? entradasVisiveis.map(e => {
             const emEdicao = editandoItem && editandoItem.tabela === 'entradas' && editandoItem.id === e.id;
             const dataFmt = formatarDataBR(e.data_recebimento);
             if (emEdicao) {
@@ -1860,7 +1958,7 @@
               </li>
             `;
           }).join('')
-        : `<li class="py-4 text-center text-slate-400">Nenhum ganho lançado neste mês.</li>`;
+        : `<li class="py-4 text-center text-slate-400">Nenhum ganho encontrado para este filtro.</li>`;
 
       const despesasVisiveis = obterDespesasFiltradasEOrdenadas();
 
@@ -2026,25 +2124,10 @@
 
         atualizarOpcoesCategoria();
         renderizarListas();
+        renderizarCarteiraLista();
         renderizarCofrinho();
         renderizarHistorico();
         atualizarIndicadorCarteiraCofrinho();
-
-        document.getElementById('lista-carteira').innerHTML = ajustesAtuais.length
-          ? ajustesAtuais.map(a => {
-              const valNum = Number(a.valor);
-              const cor = valNum >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
-              return `
-                <li class="py-2.5 flex justify-between items-center">
-                  <span>${escaparHTML(a.descricao)}</span>
-                  <div class="flex items-center gap-3">
-                    <span class="font-semibold ${cor}">${fmt(valNum)}</span>
-                    <button type="button" onclick="deletar('carteira_ajustes', ${a.id})" class="text-xs text-red-400 hover:text-red-600">✕</button>
-                  </div>
-                </li>
-              `;
-            }).join('')
-          : `<li class="py-4 text-center text-slate-400">Sem ajustes manuais neste mês. O saldo real reflete Ganhos menos Contas Pagas.</li>`;
 
         atualizarGrafico(totalPago, faltaPagar, Math.max(0, disponivelAposPendencias));
       };
